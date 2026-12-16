@@ -253,6 +253,12 @@
             <span id="badge-siswa-count" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200">0</span>
           </button>
 
+          <button onclick="switchTab('master-gukar')" data-tab="master-gukar" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
+            <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
+            <span>Data Master Gukar</span>
+            <span id="badge-gukar-count" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200">0</span>
+          </button>
+
           <button onclick="switchTab('arsip-surat')" data-tab="arsip-surat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
             <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
             <span>Arsip Surat Keluar</span>
@@ -384,6 +390,53 @@
               </div>
             </div>
 
+            <!-- Step 2C: Single Gukar Picker (jika template butuh data 1 guru/karyawan) -->
+            <div id="single-gukar-box" class="hidden p-4 bg-teal-50/60 rounded-2xl border border-teal-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-teal-900 uppercase tracking-wide flex items-center gap-1.5">
+                  <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+                  <span>2. Pilih Data Guru / Karyawan (Gukar)</span>
+                </label>
+                <span class="text-[11px] text-teal-700 font-medium">Auto-fill biodata</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <input type="text" id="search-single-gukar" oninput="filterSingleGukarList()" placeholder="Ketik nama, NIP/NUPTK, atau jabatan..." class="w-full rounded-xl border border-teal-300 bg-white px-3 py-2 text-xs focus:border-teal-600 outline-none" />
+                <select id="select-single-gukar" onchange="handleSingleGukarSelect()" class="w-full rounded-xl border border-teal-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-teal-600 outline-none">
+                </select>
+              </div>
+            </div>
+
+            <!-- Step 2D: Multi-Gukar Picker (jika template butuh lampiran gukar) -->
+            <div id="multi-gukar-box" class="hidden p-4 bg-indigo-50/60 rounded-2xl border border-indigo-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-semibold text-indigo-950 uppercase tracking-wide flex items-center gap-1.5">
+                  <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                  <span>2. Lampiran Daftar Guru & Karyawan</span>
+                </label>
+                <span id="selected-multi-gukar-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">0 dipilih</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select id="filter-multi-gukar-status" onchange="renderMultiGukarChecklist()" class="rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 outline-none">
+                  <option value="">Semua Status</option>
+                </select>
+                <input type="text" id="search-multi-gukar" oninput="renderMultiGukarChecklist()" placeholder="Cari nama atau jabatan..." class="rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 outline-none" />
+              </div>
+
+              <div class="flex items-center justify-between text-[11px]">
+                <button type="button" onclick="toggleSelectAllFilteredGukar(true)" class="text-indigo-700 hover:underline font-medium">Pilih Semua Tampil</button>
+                <button type="button" onclick="toggleSelectAllFilteredGukar(false)" class="text-slate-500 hover:underline">Kosongkan Pilihan</button>
+              </div>
+
+              <div id="multi-gukar-checklist" class="max-h-44 overflow-y-auto bg-white rounded-xl border border-indigo-200 divide-y divide-slate-100 p-1">
+              </div>
+
+              <div id="selected-gukar-notes-wrapper" class="hidden space-y-1.5 pt-1">
+                <p class="text-[11px] font-semibold text-indigo-900">Keterangan Kolom Lampiran (Opsional):</p>
+                <div id="selected-gukar-notes-list" class="max-h-32 overflow-y-auto space-y-1.5 pr-1"></div>
+              </div>
+            </div>
+
             <!-- Step 3: Dynamic Placeholder Form Fields -->
             <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
               <div class="flex items-center justify-between">
@@ -437,8 +490,8 @@
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-emerald-950">
             <div>
-              <p class="font-semibold mb-1">Variabel Biodata Siswa Otomatis (Tipe Surat Tunggal):</p>
-              <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+              <p class="font-semibold mb-1">Variabel Biodata Siswa (Tipe Siswa Tunggal):</p>
+              <div class="flex flex-wrap gap-1.5 font-mono text-[11px] mb-2">
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NAMA_SISWA}}</span>
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NIPD}}</span>
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NISN}}</span>
@@ -446,6 +499,16 @@
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{TTL}}</span>
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NAMA_ORTU}}</span>
                 <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{ALAMAT}}</span>
+              </div>
+              <p class="font-semibold mb-1">Variabel Biodata Gukar (Tipe Gukar Tunggal):</p>
+              <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{NAMA_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{NIP_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{JABATAN_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{STATUS_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{TTL_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{HP_GUKAR}}</span>
+                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{ALAMAT_GUKAR}}</span>
               </div>
             </div>
             <div>
@@ -511,6 +574,61 @@
                 </tr>
               </thead>
               <tbody id="master-siswa-tbody" class="divide-y divide-slate-100 text-sm">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3B: DATA MASTER GUKAR (GURU & KARYAWAN)               -->
+      <!-- ========================================================= -->
+      <section id="tab-master-gukar" class="tab-section hidden flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Data Master Gukar (Guru & Karyawan)</h2>
+            <p class="text-sm text-slate-500">Database guru dan karyawan untuk surat tugas, surat keterangan, dan lampiran kegiatan</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="openImportGukarModal()" class="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>Import / Paste Excel</span>
+            </button>
+            <button onclick="openGukarModal()" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Tambah Gukar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs mb-5 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="text" id="search-master-gukar" oninput="renderMasterGukarTable()" placeholder="Cari berdasarkan Nama, NIP/NUPTK/NIY, atau Jabatan..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+          <select id="filter-master-gukar-status" onchange="renderMasterGukarTable()" class="sm:w-52 rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-700 focus:border-emerald-600 outline-none">
+            <option value="">Semua Status Kepegawaian</option>
+          </select>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                  <th class="py-3.5 px-4">No</th>
+                  <th class="py-3.5 px-4">NIP / NUPTK / NIY</th>
+                  <th class="py-3.5 px-4">Nama Lengkap</th>
+                  <th class="py-3.5 px-4 text-center">L/P</th>
+                  <th class="py-3.5 px-4">Jabatan / Tugas</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4">No. HP</th>
+                  <th class="py-3.5 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="master-gukar-tbody" class="divide-y divide-slate-100 text-sm">
               </tbody>
             </table>
           </div>
@@ -872,6 +990,8 @@
             <select id="tpl-mode-siswa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none">
               <option value="single">Tunggal (Pilih 1 Siswa — Auto Biodata)</option>
               <option value="multi">Kolektif dengan Lampiran Tabel Siswa (Halaman 2)</option>
+              <option value="single-gukar">Tunggal Gukar (Pilih 1 Guru/Karyawan — Auto Biodata)</option>
+              <option value="multi-gukar">Kolektif Gukar dengan Lampiran Tabel Gukar (Halaman 2)</option>
               <option value="none">Umum / Non-Siswa (Undangan, Edaran, dll)</option>
             </select>
           </div>
@@ -999,6 +1119,102 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- MODAL: TAMBAH / EDIT GUKAR                                -->
+  <!-- ========================================================= -->
+  <div id="gukar-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 id="gukar-modal-title" class="text-lg font-bold text-slate-900">Tambah Data Gukar</h3>
+        <button onclick="closeGukarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveGukarForm(event)" class="space-y-3.5">
+        <input type="hidden" id="gk-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">NIP / NUPTK / NIY</label>
+            <input type="text" id="gk-nip" required placeholder="198501012010011001" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status Kepegawaian</label>
+            <input type="text" id="gk-status" required placeholder="GTY / GTT / PTY / PTT" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap & Gelar</label>
+          <input type="text" id="gk-nama" required placeholder="Drs. Ahmad Hidayat, M.Pd." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Kelamin</label>
+            <select id="gk-jk" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none">
+              <option value="L">Laki-laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jabatan / Tugas</label>
+            <input type="text" id="gk-jabatan" required placeholder="Guru Produktif RPL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat, Tanggal Lahir</label>
+            <input type="text" id="gk-ttl" placeholder="Bandung, 10 Mei 1985" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp</label>
+            <input type="text" id="gk-telepon" placeholder="081234567890" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Domisili</label>
+          <textarea id="gk-alamat" rows="2" placeholder="Jl. Situtarate, Kab. Bandung" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeGukarModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl">Simpan Gukar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: IMPORT EXCEL GUKAR (TAB-SEPARATED)                 -->
+  <!-- ========================================================= -->
+  <div id="import-gukar-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Import Cepat Data Gukar dari Excel</h3>
+        <button onclick="closeImportGukarModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+        Salin (Copy) baris data guru/karyawan dari Microsoft Excel atau Google Sheets dengan urutan kolom:<br/>
+        <span class="font-mono font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded inline-block mt-1">
+          NIP/NUPTK [Tab] Nama Lengkap [Tab] L/P [Tab] Jabatan [Tab] Status [Tab] Tempat Tgl Lahir [Tab] No. HP [Tab] Alamat
+        </span>
+      </p>
+
+      <textarea id="import-gukar-paste-area" rows="8" placeholder="198501012010011001	Drs. Ahmad Hidayat, M.Pd.	L	Guru Produktif RPL	GTY	Bandung, 10 Mei 1985	081234567890	Jl. Situtarate Kab. Bandung" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:border-blue-600 outline-none"></textarea>
+
+      <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-200">
+        <button type="button" onclick="closeImportGukarModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+        <button type="button" onclick="processImportGukar()" class="px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl">Proses Import Gukar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- JAVASCRIPT APPLICATION LOGIC                              -->
   <!-- ========================================================= -->
   <script>
@@ -1009,7 +1225,9 @@
       SETTINGS: 'ep_smk_assalaam_settings_v1',
       TEMPLATES: 'ep_smk_assalaam_templates_v1',
       STUDENTS: 'ep_smk_assalaam_students_v1',
-      ARCHIVE: 'ep_smk_assalaam_archive_v1'
+      GUKAR: 'ep_smk_assalaam_gukar_v1',
+      ARCHIVE: 'ep_smk_assalaam_archive_v1',
+      DUMMY_CLEANED: 'ep_smk_assalaam_dummy_cleaned_v1'
     };
 
     const DEFAULT_SETTINGS = {
@@ -1115,96 +1333,9 @@ Wassalamu'alaikum Wr. Wb.`
       }
     ];
 
-    const DEFAULT_STUDENTS = [
-      {
-        id: 'sw-1',
-        nipd: '242510101',
-        nisn: '0084512901',
-        nama: 'Muhammad Rayhan Al-Ghifari',
-        jk: 'L',
-        kelas: 'XII RPL 1',
-        ttl: 'Bandung, 18 Maret 2008',
-        ortu: 'Hendra Gunawan',
-        alamat: 'Komp. Permata Kopo Blok C2 No. 14, Kab. Bandung'
-      },
-      {
-        id: 'sw-2',
-        nipd: '242510102',
-        nisn: '0087723104',
-        nama: 'Siti Aisyah Nurhaliza',
-        jk: 'P',
-        kelas: 'XII RPL 1',
-        ttl: 'Bandung, 22 Juli 2008',
-        ortu: 'Asep Saepudin',
-        alamat: 'Jl. Cibaduyut Lama Gg. H. Kurdi No. 21, Kota Bandung'
-      },
-      {
-        id: 'sw-3',
-        nipd: '242510145',
-        nisn: '0081928374',
-        nama: 'Rizky Pratama Nugraha',
-        jk: 'L',
-        kelas: 'XI RPL 2',
-        ttl: 'Cimahi, 05 November 2008',
-        ortu: 'Bambang Hermanto',
-        alamat: 'Kp. Bojong Citepus RT 03 RW 11, Dayeuhkolot, Kab. Bandung'
-      },
-      {
-        id: 'sw-4',
-        nipd: '242510210',
-        nisn: '0086634120',
-        nama: 'Dimas Aditya Saputra',
-        jk: 'L',
-        kelas: 'XII TKR 1',
-        ttl: 'Bandung, 11 Januari 2008',
-        ortu: 'Dedi Mulyana',
-        alamat: 'Jl. Sayati Hilir No. 88, Margahayu, Kab. Bandung'
-      },
-      {
-        id: 'sw-5',
-        nipd: '242510215',
-        nisn: '0091124589',
-        nama: 'Fajar Sidik Maulana',
-        jk: 'L',
-        kelas: 'XI TKR 2',
-        ttl: 'Garut, 29 Agustus 2009',
-        ortu: 'Ujang Komarudin',
-        alamat: 'Kp. Sukamenak Indah Blok F No. 7, Kab. Bandung'
-      },
-      {
-        id: 'sw-6',
-        nipd: '242510308',
-        nisn: '0089934112',
-        nama: 'Nabila Putri Azzahra',
-        jk: 'P',
-        kelas: 'XI RPL 1',
-        ttl: 'Bandung, 14 Februari 2009',
-        ortu: 'Ridwan Kamiludin',
-        alamat: 'Jl. Moch. Toha Km. 5,6 No. 112, Dayeuhkolot, Kab. Bandung'
-      },
-      {
-        id: 'sw-7',
-        nipd: '242510330',
-        nisn: '0085519023',
-        nama: 'Ilham Akbar Firmansyah',
-        jk: 'L',
-        kelas: 'XII TSM 1',
-        ttl: 'Bandung, 03 September 2008',
-        ortu: 'Taufik Hidayat',
-        alamat: 'Jl. Rancamanyar Regency 2 Blok B No. 19, Baleendah, Kab. Bandung'
-      },
-      {
-        id: 'sw-8',
-        nipd: '242510342',
-        nisn: '0093381920',
-        nama: 'Galih Rakasiwi',
-        jk: 'L',
-        kelas: 'XI TSM 1',
-        ttl: 'Sumedang, 19 April 2009',
-        ortu: 'Endang Sutisna',
-        alamat: 'Kp. Palasari RT 04 RW 02, Citeureup, Dayeuhkolot, Kab. Bandung'
-      }
-    ];
+    const DEFAULT_STUDENTS = [];
+
+    const DEFAULT_GUKAR = [];
 
     // ==========================================
     // 2. STATE MANAGEMENT
@@ -1213,6 +1344,7 @@ Wassalamu'alaikum Wr. Wb.`
       settings: {},
       templates: [],
       students: [],
+      gukar: [],
       archive: [],
       currentTab: 'buat-surat',
       // Editor State
@@ -1220,6 +1352,9 @@ Wassalamu'alaikum Wr. Wb.`
       selectedSingleStudentId: '',
       selectedMultiStudentIds: [],
       multiStudentNotes: {}, // { studentId: 'Peserta Bidang Web Tech' }
+      selectedSingleGukarId: '',
+      selectedMultiGukarIds: [],
+      multiGukarNotes: {},
       fieldValues: {},
       previewPaper: 'F4',
       previewFont: 'times',
@@ -1232,6 +1367,7 @@ Wassalamu'alaikum Wr. Wb.`
         const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
         const savedTemplates = localStorage.getItem(STORAGE_KEYS.TEMPLATES);
         const savedStudents = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+        const savedGukar = localStorage.getItem(STORAGE_KEYS.GUKAR);
         const savedArchive = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
 
         const parsedSettings = savedSettings ? JSON.parse(savedSettings) : null;
@@ -1252,13 +1388,21 @@ Wassalamu'alaikum Wr. Wb.`
           appState.settings = parsedSettings ? { ...DEFAULT_SETTINGS, ...parsedSettings } : { ...DEFAULT_SETTINGS };
         }
         appState.templates = savedTemplates ? JSON.parse(savedTemplates) : JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
-        appState.students = savedStudents ? JSON.parse(savedStudents) : JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+        appState.students = savedStudents ? JSON.parse(savedStudents) : [];
+        if (savedStudents && !localStorage.getItem(STORAGE_KEYS.DUMMY_CLEANED)) {
+          const dummyIds = new Set(['sw-1', 'sw-2', 'sw-3', 'sw-4', 'sw-5', 'sw-6', 'sw-7', 'sw-8']);
+          appState.students = appState.students.filter(s => !dummyIds.has(s.id));
+          localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(appState.students));
+          localStorage.setItem(STORAGE_KEYS.DUMMY_CLEANED, '1');
+        }
+        appState.gukar = savedGukar ? JSON.parse(savedGukar) : [];
         appState.archive = savedArchive ? JSON.parse(savedArchive) : [];
       } catch (e) {
         console.error('Gagal memuat localStorage:', e);
         appState.settings = { ...DEFAULT_SETTINGS };
         appState.templates = JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
-        appState.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
+        appState.students = [];
+        appState.gukar = [];
         appState.archive = [];
       }
     }
@@ -1267,6 +1411,7 @@ Wassalamu'alaikum Wr. Wb.`
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appState.settings));
       localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(appState.templates));
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(appState.students));
+      localStorage.setItem(STORAGE_KEYS.GUKAR, JSON.stringify(appState.gukar));
       localStorage.setItem(STORAGE_KEYS.ARCHIVE, JSON.stringify(appState.archive));
       updateSidebarBadges();
     }
@@ -1354,6 +1499,7 @@ Wassalamu'alaikum Wr. Wb.`
     }
 
     const STUDENT_AUTO_KEYS = ['NAMA_SISWA', 'NIPD', 'NISN', 'KELAS', 'TTL', 'NAMA_ORTU', 'ALAMAT'];
+    const GUKAR_AUTO_KEYS = ['NAMA_GUKAR', 'NIP_GUKAR', 'JABATAN_GUKAR', 'STATUS_GUKAR', 'TTL_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'];
     const SYSTEM_AUTO_KEYS = ['NOMOR_SURAT'];
 
     // ==========================================
@@ -1383,6 +1529,7 @@ Wassalamu'alaikum Wr. Wb.`
 
       if (tabId === 'template-surat') renderTemplateList();
       if (tabId === 'master-siswa') renderMasterSiswaTable();
+      if (tabId === 'master-gukar') renderMasterGukarTable();
       if (tabId === 'arsip-surat') renderArsipTable();
       if (tabId === 'pengaturan') populateSettingsForm();
       if (tabId === 'buat-surat') {
@@ -1402,6 +1549,7 @@ Wassalamu'alaikum Wr. Wb.`
       document.getElementById('sidebar-school-name').textContent = appState.settings.sekolah;
       document.getElementById('badge-template-count').textContent = appState.templates.length;
       document.getElementById('badge-siswa-count').textContent = appState.students.length;
+      document.getElementById('badge-gukar-count').textContent = appState.gukar.length;
       document.getElementById('badge-arsip-count').textContent = appState.archive.length;
       document.getElementById('sidebar-next-seq').textContent = padSequence(appState.settings.nextSeq);
     }
@@ -1494,31 +1642,34 @@ Wassalamu'alaikum Wr. Wb.`
         const dateVal = document.getElementById('input-tanggal-surat').value;
         document.getElementById('input-nomor-surat').value = generateNomorSurat(tpl.nomorFormat, appState.settings.nextSeq, dateVal);
         document.getElementById('input-perihal').value = tpl.perihal || tpl.nama;
-        document.getElementById('input-lampiran-header').value = tpl.modeSiswa === 'multi' ? '1 (Satu) Berkas' : '-';
+        document.getElementById('input-lampiran-header').value = (tpl.modeSiswa === 'multi' || tpl.modeSiswa === 'multi-gukar') ? '1 (Satu) Berkas' : '-';
       }
 
-      // Toggle Student Picker Boxes
+      // Toggle Student & Gukar Picker Boxes
       const singleBox = document.getElementById('single-student-box');
       const multiBox = document.getElementById('multi-student-box');
+      const singleGukarBox = document.getElementById('single-gukar-box');
+      const multiGukarBox = document.getElementById('multi-gukar-box');
+
+      singleBox.classList.add('hidden');
+      multiBox.classList.add('hidden');
+      singleGukarBox.classList.add('hidden');
+      multiGukarBox.classList.add('hidden');
 
       if (tpl.modeSiswa === 'single') {
         singleBox.classList.remove('hidden');
-        multiBox.classList.add('hidden');
         populateSingleStudentSelect();
       } else if (tpl.modeSiswa === 'multi') {
-        singleBox.classList.add('hidden');
         multiBox.classList.remove('hidden');
-        if (!preserveExistingValues && appState.selectedMultiStudentIds.length === 0 && appState.students.length >= 2) {
-          // Preselect 2 siswa pertama sebagai contoh siap pakai
-          appState.selectedMultiStudentIds = [appState.students[0].id, appState.students[1].id];
-          appState.multiStudentNotes[appState.students[0].id] = 'Bidang Lomba Web Technologies';
-          appState.multiStudentNotes[appState.students[1].id] = 'Bidang Lomba Automobile Technology';
-        }
         populateMultiClassFilter();
         renderMultiStudentChecklist();
-      } else {
-        singleBox.classList.add('hidden');
-        multiBox.classList.add('hidden');
+      } else if (tpl.modeSiswa === 'single-gukar') {
+        singleGukarBox.classList.remove('hidden');
+        populateSingleGukarSelect();
+      } else if (tpl.modeSiswa === 'multi-gukar') {
+        multiGukarBox.classList.remove('hidden');
+        populateMultiGukarStatusFilter();
+        renderMultiGukarChecklist();
       }
 
       buildDynamicFormFields(tpl, preserveExistingValues);
@@ -1546,18 +1697,155 @@ Wassalamu'alaikum Wr. Wb.`
         !kw || s.nama.toLowerCase().includes(kw) || s.nipd.includes(kw) || s.kelas.toLowerCase().includes(kw)
       );
 
-      sel.innerHTML = filtered.map(s =>
-        `<option value="${s.id}">${s.nama} — ${s.kelas} (${s.nipd})</option>`
-      ).join('');
-
       if (filtered.length > 0) {
+        sel.innerHTML = filtered.map(s =>
+          `<option value="${s.id}">${s.nama} — ${s.kelas} (${s.nipd})</option>`
+        ).join('');
         if (!filtered.some(s => s.id === appState.selectedSingleStudentId)) {
           appState.selectedSingleStudentId = filtered[0].id;
         }
         sel.value = appState.selectedSingleStudentId;
       } else {
+        sel.innerHTML = `<option value="">-- Belum ada data siswa --</option>`;
         appState.selectedSingleStudentId = '';
       }
+    }
+
+    // --- Single Gukar Picker ---
+    function populateSingleGukarSelect(keyword = '') {
+      const sel = document.getElementById('select-single-gukar');
+      const kw = keyword.toLowerCase().trim();
+      const filtered = appState.gukar.filter(g =>
+        !kw || g.nama.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw)
+      );
+
+      if (filtered.length > 0) {
+        sel.innerHTML = filtered.map(g =>
+          `<option value="${g.id}">${g.nama} — ${g.jabatan} (${g.nip})</option>`
+        ).join('');
+        if (!filtered.some(g => g.id === appState.selectedSingleGukarId)) {
+          appState.selectedSingleGukarId = filtered[0].id;
+        }
+        sel.value = appState.selectedSingleGukarId;
+      } else {
+        sel.innerHTML = `<option value="">-- Belum ada data gukar --</option>`;
+        appState.selectedSingleGukarId = '';
+      }
+    }
+
+    function filterSingleGukarList() {
+      const kw = document.getElementById('search-single-gukar').value;
+      populateSingleGukarSelect(kw);
+      renderPreview();
+    }
+
+    function handleSingleGukarSelect() {
+      appState.selectedSingleGukarId = document.getElementById('select-single-gukar').value;
+      renderPreview();
+    }
+
+    // --- Multi Gukar Picker (Lampiran) ---
+    function populateMultiGukarStatusFilter() {
+      const sel = document.getElementById('filter-multi-gukar-status');
+      const statuses = [...new Set(appState.gukar.map(g => g.status).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="">Semua Status (${appState.gukar.length})</option>` +
+        statuses.map(st => `<option value="${st}">${st}</option>`).join('');
+    }
+
+    function getFilteredMultiGukar() {
+      const status = document.getElementById('filter-multi-gukar-status').value;
+      const kw = document.getElementById('search-multi-gukar').value.toLowerCase().trim();
+      return appState.gukar.filter(g => {
+        const matchStatus = !status || g.status === status;
+        const matchKw = !kw || g.nama.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw);
+        return matchStatus && matchKw;
+      });
+    }
+
+    function renderMultiGukarChecklist() {
+      const container = document.getElementById('multi-gukar-checklist');
+      const filtered = getFilteredMultiGukar();
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Tidak ada data gukar yang cocok.</p>`;
+      } else {
+        container.innerHTML = filtered.map(g => {
+          const checked = appState.selectedMultiGukarIds.includes(g.id);
+          return `
+            <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-indigo-50/70 cursor-pointer transition">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMultiGukar('${g.id}')" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-slate-800 truncate">${g.nama}</p>
+                <p class="text-[11px] text-slate-500">${g.jabatan} • ${g.status} • NIP/NUPTK: ${g.nip}</p>
+              </div>
+            </label>
+          `;
+        }).join('');
+      }
+
+      updateSelectedMultiGukarSummary();
+    }
+
+    function toggleMultiGukar(gukarId) {
+      const idx = appState.selectedMultiGukarIds.indexOf(gukarId);
+      if (idx === -1) {
+        appState.selectedMultiGukarIds.push(gukarId);
+        if (!appState.multiGukarNotes[gukarId]) {
+          appState.multiGukarNotes[gukarId] = 'Petugas / Peserta';
+        }
+      } else {
+        appState.selectedMultiGukarIds.splice(idx, 1);
+      }
+      updateSelectedMultiGukarSummary();
+      renderPreview();
+    }
+
+    function toggleSelectAllFilteredGukar(selectAll) {
+      const filtered = getFilteredMultiGukar();
+      filtered.forEach(g => {
+        const idx = appState.selectedMultiGukarIds.indexOf(g.id);
+        if (selectAll && idx === -1) {
+          appState.selectedMultiGukarIds.push(g.id);
+          if (!appState.multiGukarNotes[g.id]) appState.multiGukarNotes[g.id] = 'Petugas / Peserta';
+        } else if (!selectAll && idx !== -1) {
+          appState.selectedMultiGukarIds.splice(idx, 1);
+        }
+      });
+      renderMultiGukarChecklist();
+      renderPreview();
+    }
+
+    function updateSelectedMultiGukarSummary() {
+      const count = appState.selectedMultiGukarIds.length;
+      document.getElementById('selected-multi-gukar-count').textContent = `${count} dipilih`;
+
+      const notesWrapper = document.getElementById('selected-gukar-notes-wrapper');
+      const notesList = document.getElementById('selected-gukar-notes-list');
+
+      if (count === 0) {
+        notesWrapper.classList.add('hidden');
+        notesList.innerHTML = '';
+        return;
+      }
+
+      notesWrapper.classList.remove('hidden');
+      notesList.innerHTML = appState.selectedMultiGukarIds.map((id, index) => {
+        const gk = appState.gukar.find(g => g.id === id);
+        if (!gk) return '';
+        const noteVal = appState.multiGukarNotes[id] || '';
+        return `
+          <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-indigo-200">
+            <span class="text-[11px] font-bold text-indigo-700 w-4 text-center">${index + 1}.</span>
+            <span class="text-[11px] font-medium text-slate-700 w-28 truncate" title="${gk.nama}">${gk.nama}</span>
+            <input type="text" value="${noteVal.replace(/"/g, '&quot;')}" oninput="updateGukarNote('${id}', this.value)" placeholder="Keterangan..." class="flex-1 text-[11px] border border-slate-200 rounded px-2 py-1 outline-none focus:border-indigo-500" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateGukarNote(gukarId, val) {
+      appState.multiGukarNotes[gukarId] = val;
+      renderPreview();
     }
 
     function filterSingleStudentList() {
@@ -1687,6 +1975,7 @@ Wassalamu'alaikum Wr. Wb.`
       const customKeys = placeholders.filter(key => {
         if (SYSTEM_AUTO_KEYS.includes(key)) return false;
         if (tpl.modeSiswa === 'single' && STUDENT_AUTO_KEYS.includes(key)) return false;
+        if (tpl.modeSiswa === 'single-gukar' && GUKAR_AUTO_KEYS.includes(key)) return false;
         return true;
       });
 
@@ -1983,6 +2272,32 @@ Wassalamu'alaikum Wr. Wb.`
         });
       }
 
+      // Single Gukar Data
+      if (tpl.modeSiswa === 'single-gukar') {
+        const gk = appState.gukar.find(g => g.id === appState.selectedSingleGukarId);
+        const gukarMap = gk ? {
+          NAMA_GUKAR: gk.nama,
+          NIP_GUKAR: gk.nip,
+          JABATAN_GUKAR: gk.jabatan,
+          STATUS_GUKAR: gk.status,
+          TTL_GUKAR: gk.ttl || '-',
+          HP_GUKAR: gk.telepon || '-',
+          ALAMAT_GUKAR: gk.alamat || '-'
+        } : {
+          NAMA_GUKAR: '[Pilih Guru/Karyawan]',
+          NIP_GUKAR: '-',
+          JABATAN_GUKAR: '-',
+          STATUS_GUKAR: '-',
+          TTL_GUKAR: '-',
+          HP_GUKAR: '-',
+          ALAMAT_GUKAR: '-'
+        };
+
+        Object.entries(gukarMap).forEach(([k, v]) => {
+          resolvedBody = resolvedBody.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), v);
+        });
+      }
+
       // Custom Fields Data
       Object.entries(appState.fieldValues).forEach(([k, v]) => {
         const safeVal = (v || `[${humanizePlaceholder(k)}]`).replace(/\n/g, '<br/>');
@@ -2097,6 +2412,70 @@ Wassalamu'alaikum Wr. Wb.`
         `;
       }
 
+      // Halaman 2 (Jika Mode Kolektif / Multi-Gukar)
+      if (tpl.modeSiswa === 'multi-gukar') {
+        const selectedGukar = appState.selectedMultiGukarIds
+          .map(id => appState.gukar.find(g => g.id === id))
+          .filter(Boolean);
+
+        const rowsHTML = selectedGukar.length > 0
+          ? selectedGukar.map((gk, idx) => `
+              <tr>
+                <td class="text-center">${idx + 1}</td>
+                <td class="font-medium">${gk.nama}</td>
+                <td class="text-center">${gk.nip}</td>
+                <td class="text-center">${gk.jabatan} (${gk.status})</td>
+                <td>${appState.multiGukarNotes[gk.id] || '-'}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="5" class="text-center italic py-4 text-slate-500">Belum ada guru/karyawan yang dipilih pada panel lampiran.</td></tr>`;
+
+        pagesHTML += `
+          <div class="paper-sheet ${paperClass} ${fontClass}" style="${inlineSheetStyle}">
+            <div class="mb-4">
+              <table style="border-collapse: collapse; font-size: 0.92em;">
+                <tr>
+                  <td class="pr-3 font-bold">Lampiran</td>
+                  <td class="pr-2">:</td>
+                  <td>Surat Kepala ${appState.settings.sekolah}</td>
+                </tr>
+                <tr>
+                  <td class="pr-3 font-bold">Nomor</td>
+                  <td class="pr-2">:</td>
+                  <td>${nomorSurat}</td>
+                </tr>
+                <tr>
+                  <td class="pr-3 font-bold">Tanggal</td>
+                  <td class="pr-2">:</td>
+                  <td>${formattedDate}</td>
+                </tr>
+              </table>
+            </div>
+
+            <h2 class="text-center font-bold uppercase underline my-4 text-[1.05em]">
+              ${tpl.lampiranJudul || 'LAMPIRAN DAFTAR NAMA GURU & KARYAWAN'}
+            </h2>
+
+            <table class="lampiran-table">
+              <thead>
+                <tr>
+                  <th style="width: 6%;">No</th>
+                  <th style="width: 31%;">Nama Lengkap</th>
+                  <th style="width: 22%;">NIP / NUPTK / NIY</th>
+                  <th style="width: 19%;">Jabatan</th>
+                  <th style="width: 22%;">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHTML}
+              </tbody>
+            </table>
+
+            ${buildSignatureBlockHTML(formattedDate)}
+          </div>
+        `;
+      }
+
       container.innerHTML = pagesHTML;
       applyPreviewZoom();
     }
@@ -2126,6 +2505,9 @@ Wassalamu'alaikum Wr. Wb.`
           selectedSingleStudentId: appState.selectedSingleStudentId,
           selectedMultiStudentIds: [...appState.selectedMultiStudentIds],
           multiStudentNotes: { ...appState.multiStudentNotes },
+          selectedSingleGukarId: appState.selectedSingleGukarId,
+          selectedMultiGukarIds: [...appState.selectedMultiGukarIds],
+          multiGukarNotes: { ...appState.multiGukarNotes },
           fieldValues: { ...appState.fieldValues },
           createdAt: new Date().toISOString()
         };
@@ -2215,7 +2597,11 @@ Wassalamu'alaikum Wr. Wb.`
         const badgeMode = tpl.modeSiswa === 'single'
           ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">1 Siswa (Biodata)</span>`
           : tpl.modeSiswa === 'multi'
-          ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">Kolektif + Lampiran</span>`
+          ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">Kolektif + Lampiran Siswa</span>`
+          : tpl.modeSiswa === 'single-gukar'
+          ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-800">1 Gukar (Biodata)</span>`
+          : tpl.modeSiswa === 'multi-gukar'
+          ? `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Kolektif + Lampiran Gukar</span>`
           : `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Umum / Non-Siswa</span>`;
 
         const vars = extractPlaceholders(tpl.body);
@@ -2527,6 +2913,181 @@ Wassalamu'alaikum Wr. Wb.`
     }
 
     // ==========================================
+    // 9B. TAB 3B: DATA MASTER GUKAR (GURU & KARYAWAN)
+    // ==========================================
+    function renderMasterGukarTable() {
+      const tbody = document.getElementById('master-gukar-tbody');
+      const filterStatusSel = document.getElementById('filter-master-gukar-status');
+
+      const currentStatus = filterStatusSel.value;
+      const statuses = [...new Set(appState.gukar.map(g => g.status).filter(Boolean))].sort();
+      filterStatusSel.innerHTML = `<option value="">Semua Status (${appState.gukar.length})</option>` +
+        statuses.map(st => `<option value="${st}">${st}</option>`).join('');
+      if (statuses.includes(currentStatus)) filterStatusSel.value = currentStatus;
+
+      const kw = document.getElementById('search-master-gukar').value.toLowerCase().trim();
+      const statusFilter = filterStatusSel.value;
+
+      const filtered = appState.gukar.filter(g => {
+        const matchStatus = !statusFilter || g.status === statusFilter;
+        const matchKw = !kw || g.nama.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw);
+        return matchStatus && matchKw;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">Belum ada data guru & karyawan. Klik "Tambah Gukar" atau "Import / Paste Excel".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((g, idx) => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
+          <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-800">${g.nip}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${g.nama}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block w-6 h-6 leading-6 rounded-full text-xs font-bold ${g.jk === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}">${g.jk}</span>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-700">${g.jabatan}</td>
+          <td class="py-3 px-4">
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">${g.status}</span>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600 font-mono">${g.telepon || '-'}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="openGukarModal('${g.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteGukar('${g.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openGukarModal(id = '') {
+      const modal = document.getElementById('gukar-modal');
+      if (id) {
+        const g = appState.gukar.find(item => item.id === id);
+        if (!g) return;
+        document.getElementById('gukar-modal-title').textContent = 'Edit Data Gukar';
+        document.getElementById('gk-id').value = g.id;
+        document.getElementById('gk-nip').value = g.nip;
+        document.getElementById('gk-status').value = g.status;
+        document.getElementById('gk-nama').value = g.nama;
+        document.getElementById('gk-jk').value = g.jk;
+        document.getElementById('gk-jabatan').value = g.jabatan;
+        document.getElementById('gk-ttl').value = g.ttl || '';
+        document.getElementById('gk-telepon').value = g.telepon || '';
+        document.getElementById('gk-alamat').value = g.alamat || '';
+      } else {
+        document.getElementById('gukar-modal-title').textContent = 'Tambah Data Gukar';
+        document.getElementById('gk-id').value = '';
+        document.getElementById('gk-nip').value = '';
+        document.getElementById('gk-status').value = 'GTY';
+        document.getElementById('gk-nama').value = '';
+        document.getElementById('gk-jk').value = 'L';
+        document.getElementById('gk-jabatan').value = '';
+        document.getElementById('gk-ttl').value = '';
+        document.getElementById('gk-telepon').value = '';
+        document.getElementById('gk-alamat').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeGukarModal() {
+      document.getElementById('gukar-modal').classList.add('hidden');
+    }
+
+    function saveGukarForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('gk-id').value;
+      const data = {
+        id: id || 'gk-' + Date.now(),
+        nip: document.getElementById('gk-nip').value.trim(),
+        status: document.getElementById('gk-status').value.trim().toUpperCase(),
+        nama: document.getElementById('gk-nama').value.trim(),
+        jk: document.getElementById('gk-jk').value,
+        jabatan: document.getElementById('gk-jabatan').value.trim(),
+        ttl: document.getElementById('gk-ttl').value.trim(),
+        telepon: document.getElementById('gk-telepon').value.trim(),
+        alamat: document.getElementById('gk-alamat').value.trim()
+      };
+
+      if (id) {
+        const idx = appState.gukar.findIndex(g => g.id === id);
+        if (idx !== -1) appState.gukar[idx] = data;
+        showToast('Data gukar berhasil diperbarui.');
+      } else {
+        appState.gukar.unshift(data);
+        showToast('Data gukar baru berhasil ditambahkan.');
+      }
+
+      persistState();
+      closeGukarModal();
+      renderMasterGukarTable();
+    }
+
+    function deleteGukar(id) {
+      showConfirm('Hapus Data Gukar?', 'Data guru/karyawan ini akan dihapus dari daftar master.', () => {
+        appState.gukar = appState.gukar.filter(g => g.id !== id);
+        persistState();
+        renderMasterGukarTable();
+        showToast('Data gukar dihapus.');
+      });
+    }
+
+    function openImportGukarModal() {
+      document.getElementById('import-gukar-paste-area').value = '';
+      document.getElementById('import-gukar-modal').classList.remove('hidden');
+    }
+
+    function closeImportGukarModal() {
+      document.getElementById('import-gukar-modal').classList.add('hidden');
+    }
+
+    function processImportGukar() {
+      const raw = document.getElementById('import-gukar-paste-area').value.trim();
+      if (!raw) {
+        showToast('Tempelkan data dari Excel terlebih dahulu.', 'error');
+        return;
+      }
+
+      const lines = raw.split('\n');
+      let addedCount = 0;
+
+      lines.forEach((line, idx) => {
+        const cols = line.split('\t').map(c => c.trim());
+        if (cols.length >= 2 && cols[1]) {
+          if (idx === 0 && (cols[0].toLowerCase().includes('nip') || cols[1].toLowerCase().includes('nama'))) {
+            return;
+          }
+          appState.gukar.unshift({
+            id: 'gk-' + Date.now() + '-' + idx,
+            nip: cols[0] || '-',
+            nama: cols[1],
+            jk: (cols[2] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
+            jabatan: cols[3] || 'Guru',
+            status: (cols[4] || 'GTY').toUpperCase(),
+            ttl: cols[5] || '-',
+            telepon: cols[6] || '-',
+            alamat: cols[7] || '-'
+          });
+          addedCount++;
+        }
+      });
+
+      if (addedCount > 0) {
+        persistState();
+        closeImportGukarModal();
+        renderMasterGukarTable();
+        showToast(`Berhasil mengimpor ${addedCount} data gukar baru!`);
+      } else {
+        showToast('Format kolom tidak dikenali. Pastikan menggunakan pemisah Tab dari Excel.', 'error');
+      }
+    }
+
+    // ==========================================
     // 10. TAB 4: ARSIP SURAT KELUAR & CETAK ULANG
     // ==========================================
     function renderArsipTable() {
@@ -2552,6 +3113,11 @@ Wassalamu'alaikum Wr. Wb.`
           lampiranInfo = st ? `<span class="text-xs font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">${st.nama}</span>` : '1 Siswa';
         } else if (a.modeSiswa === 'multi') {
           lampiranInfo = `<span class="text-xs font-semibold text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-full">${(a.selectedMultiStudentIds || []).length} Siswa Lampiran</span>`;
+        } else if (a.modeSiswa === 'single-gukar') {
+          const gk = appState.gukar.find(g => g.id === a.selectedSingleGukarId);
+          lampiranInfo = gk ? `<span class="text-xs font-medium text-teal-800 bg-teal-50 px-2 py-0.5 rounded">${gk.nama}</span>` : '1 Gukar';
+        } else if (a.modeSiswa === 'multi-gukar') {
+          lampiranInfo = `<span class="text-xs font-semibold text-indigo-800 bg-indigo-50 px-2.5 py-0.5 rounded-full">${(a.selectedMultiGukarIds || []).length} Gukar Lampiran</span>`;
         }
 
         return `
@@ -2591,6 +3157,9 @@ Wassalamu'alaikum Wr. Wb.`
       appState.selectedSingleStudentId = item.selectedSingleStudentId || '';
       appState.selectedMultiStudentIds = [...(item.selectedMultiStudentIds || [])];
       appState.multiStudentNotes = { ...(item.multiStudentNotes || {}) };
+      appState.selectedSingleGukarId = item.selectedSingleGukarId || '';
+      appState.selectedMultiGukarIds = [...(item.selectedMultiGukarIds || [])];
+      appState.multiGukarNotes = { ...(item.multiGukarNotes || {}) };
       appState.fieldValues = { ...(item.fieldValues || {}) };
 
       switchTab('buat-surat');
@@ -2831,6 +3400,7 @@ Wassalamu'alaikum Wr. Wb.`
           localStorage.removeItem(STORAGE_KEYS.SETTINGS);
           localStorage.removeItem(STORAGE_KEYS.TEMPLATES);
           localStorage.removeItem(STORAGE_KEYS.STUDENTS);
+          localStorage.removeItem(STORAGE_KEYS.GUKAR);
           localStorage.removeItem(STORAGE_KEYS.ARCHIVE);
           loadState();
           updateSidebarBadges();
