@@ -1853,12 +1853,12 @@ Wassalamu'alaikum Wr. Wb.`
 
       return `
         <div class="mt-8 flex justify-end">
-          <div class="w-64 text-left leading-snug">
-            <p>${cfg.kota}, ${formattedDate}</p>
-            <p>${cfg.jabatan}</p>
+          <div class="w-fit min-w-[230px] text-left leading-snug">
+            <p class="whitespace-nowrap">${cfg.kota}, ${formattedDate}</p>
+            <p class="whitespace-nowrap">${cfg.jabatan}</p>
             ${signatureVisualHTML}
-            <p class="font-bold underline relative z-10">${cfg.kepsek}</p>
-            ${cfg.nip ? `<p class="text-[0.92em] relative z-10">${cfg.nip}</p>` : ''}
+            <p class="font-bold underline relative z-10 whitespace-nowrap">${cfg.kepsek}</p>
+            ${cfg.nip ? `<p class="text-[0.92em] relative z-10 whitespace-nowrap">${cfg.nip}</p>` : ''}
           </div>
         </div>
       `;
