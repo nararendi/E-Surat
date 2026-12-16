@@ -107,6 +107,9 @@
 
     /* PRINT MEDIA QUERY: Bersih tanpa UI aplikasi */
     @media print {
+      @page {
+        margin: 0;
+      }
       body {
         background: #ffffff !important;
         margin: 0 !important;
@@ -194,7 +197,7 @@
   </div>
 
   <!-- Main App Shell -->
-  <div class="min-h-screen flex flex-col lg:flex-row">
+  <div class="no-print min-h-screen flex flex-col lg:flex-row">
 
     <!-- Mobile Top Header -->
     <header class="no-print lg:hidden bg-emerald-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
@@ -810,8 +813,8 @@
           <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah">
             <i data-lucide="move-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
             <span>Margin:</span>
-            <input type="range" id="range-margin-v" min="10" max="25" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
-            <span id="val-margin-v" class="font-mono font-semibold w-9">15mm</span>
+            <input type="range" id="range-margin-v" min="8" max="25" step="1" value="12" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-margin-v" class="font-mono font-semibold w-9">12mm</span>
           </label>
         </div>
       </div>
@@ -1983,7 +1986,7 @@ Wassalamu'alaikum Wr. Wb.`
 
       const paperClass = appState.previewPaper === 'F4' ? 'paper-f4' : 'paper-a4';
       const fontClass = appState.previewFont === 'times' ? 'font-times' : 'font-arial';
-      const inlineSheetStyle = `padding: ${marginV}mm 20mm; font-size: ${fontSize}pt; line-height: ${lineHeight};`;
+      const inlineSheetStyle = `padding: ${marginV}mm 15mm; font-size: ${fontSize}pt; line-height: ${lineHeight};`;
 
       // Cek apakah surat diawali judul tengah (seperti Surat Keterangan) atau pakai header Nomor/Lampiran/Perihal
       const hasCenteredHeader = resolvedBody.trim().startsWith('SURAT ');
