@@ -115,6 +115,24 @@
       .no-print {
         display: none !important;
       }
+      #preview-modal {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        background: transparent !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #preview-modal-dialog {
+        display: block !important;
+        max-width: none !important;
+        width: 100% !important;
+        height: auto !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
       #print-area-wrapper {
         display: block !important;
         position: static !important;
@@ -255,32 +273,38 @@
     <main class="flex-1 min-w-0 flex flex-col">
 
       <!-- ========================================================= -->
-      <!-- TAB 1: BUAT SURAT (SPLIT VIEW: FORM INPUT + LIVE PREVIEW) -->
+      <!-- TAB 1: BUAT SURAT (FULL WIDTH FORM + MODAL REVIEW SURAT)  -->
       <!-- ========================================================= -->
-      <section id="tab-buat-surat" class="tab-section flex-1 flex flex-col xl:flex-row">
+      <section id="tab-buat-surat" class="tab-section flex-1 p-5 sm:p-8 w-full">
 
-        <!-- Left Panel: Form Builder -->
-        <div class="no-print w-full xl:w-[440px] 2xl:w-[480px] bg-white border-r border-slate-200 p-5 overflow-y-auto xl:h-screen shrink-0">
-          <div class="flex items-center justify-between mb-4">
+        <!-- Full-Width Form Builder -->
+        <div class="no-print w-full bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Buat Surat Baru</h2>
-              <p class="text-xs text-slate-500">Pilih template, isi data, dan cetak langsung</p>
+              <h2 class="text-xl font-bold text-slate-900">Buat Surat Baru</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Pilih template, isi data, review surat, dan cetak langsung</p>
             </div>
-            <span id="reprint-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-              Mode Cetak Ulang
-            </span>
+            <div class="flex items-center gap-2.5">
+              <span id="reprint-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                Mode Cetak Ulang
+              </span>
+              <button type="button" onclick="openPreviewModal()" class="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm py-2 px-3.5 rounded-xl shadow-xs transition cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span>Review Surat</span>
+              </button>
+            </div>
           </div>
 
           <div class="space-y-4">
             <!-- Step 1: Pilih Template -->
-            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">1. Jenis / Template Surat</label>
                 <select id="select-template" onchange="handleTemplateChange()" class="w-full rounded-xl border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 shadow-xs focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none border">
                 </select>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Nomor Surat Otomatis</label>
                   <input type="text" id="input-nomor-surat" oninput="renderPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-semibold text-emerald-900 focus:border-emerald-600 outline-none" />
@@ -289,22 +313,19 @@
                   <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Surat</label>
                   <input type="date" id="input-tanggal-surat" onchange="handleDateChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
                 </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Lampiran</label>
-                  <input type="text" id="input-lampiran-header" oninput="renderPreview()" placeholder="-" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
+                  <input type="text" id="input-lampiran-header" oninput="renderPreview()" placeholder="-" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Perihal</label>
-                  <input type="text" id="input-perihal" oninput="renderPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
+                  <input type="text" id="input-perihal" oninput="renderPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
                 </div>
               </div>
             </div>
 
             <!-- Step 2A: Single Student Picker (jika template butuh data 1 siswa) -->
-            <div id="single-student-box" class="hidden p-3.5 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-2.5">
+            <div id="single-student-box" class="hidden p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-2.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs font-semibold text-emerald-900 uppercase tracking-wide flex items-center gap-1.5">
                   <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
@@ -312,13 +333,15 @@
                 </label>
                 <span class="text-[11px] text-emerald-700 font-medium">Auto-fill biodata</span>
               </div>
-              <input type="text" id="search-single-student" oninput="filterSingleStudentList()" placeholder="Ketik nama atau NIPD siswa..." class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:border-emerald-600 outline-none" />
-              <select id="select-single-student" onchange="handleSingleStudentSelect()" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 outline-none">
-              </select>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <input type="text" id="search-single-student" oninput="filterSingleStudentList()" placeholder="Ketik nama atau NIPD siswa..." class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:border-emerald-600 outline-none" />
+                <select id="select-single-student" onchange="handleSingleStudentSelect()" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 outline-none">
+                </select>
+              </div>
             </div>
 
             <!-- Step 2B: Multi-Student Picker (jika template butuh lampiran siswa) -->
-            <div id="multi-student-box" class="hidden p-3.5 bg-blue-50/60 rounded-2xl border border-blue-200 space-y-2.5">
+            <div id="multi-student-box" class="hidden p-4 bg-blue-50/60 rounded-2xl border border-blue-200 space-y-2.5">
               <div class="flex items-center justify-between">
                 <label class="text-xs font-semibold text-blue-950 uppercase tracking-wide flex items-center gap-1.5">
                   <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -328,7 +351,7 @@
               </div>
 
               <!-- Filter Kelas & Cari -->
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select id="filter-multi-kelas" onchange="renderMultiStudentChecklist()" class="rounded-xl border border-blue-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 outline-none">
                   <option value="">Semua Kelas</option>
                 </select>
@@ -352,79 +375,30 @@
             </div>
 
             <!-- Step 3: Dynamic Placeholder Form Fields -->
-            <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
               <div class="flex items-center justify-between">
                 <label class="text-xs font-semibold text-slate-700 uppercase tracking-wide">3. Isian Variabel Surat</label>
                 <span class="text-[11px] text-slate-400">Otomatis dari template</span>
               </div>
-              <div id="dynamic-fields-container" class="space-y-3">
+              <div id="dynamic-fields-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <!-- Field dinamis muncul di sini -->
               </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="pt-2 flex flex-col sm:flex-row gap-2.5 sticky bottom-0 bg-white pb-2">
+            <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <button type="button" onclick="openPreviewModal()" class="flex items-center justify-center gap-2 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm py-3 px-5 rounded-xl shadow-md shadow-blue-900/10 transition cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span>View / Review Surat</span>
+              </button>
               <button type="button" onclick="saveAndPrintLetter()" class="flex-1 flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-md shadow-emerald-900/10 transition cursor-pointer">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span id="btn-save-print-label">Simpan ke Arsip & Cetak</span>
               </button>
-              <button type="button" onclick="printOnly()" title="Cetak tanpa menambah arsip" class="flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm py-3 px-3.5 rounded-xl border border-slate-300 transition cursor-pointer">
-                <i data-lucide="eye" class="w-4 h-4"></i>
+              <button type="button" onclick="printOnly()" title="Cetak tanpa menambah arsip" class="flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm py-3 px-4 rounded-xl border border-slate-300 transition cursor-pointer">
+                <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>Cetak Saja</span>
               </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Panel: Live Document Preview & Print Controls -->
-        <div class="flex-1 bg-slate-200/80 flex flex-col min-w-0 xl:h-screen">
-          <!-- Preview Toolbar -->
-          <div class="no-print bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-10">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <!-- Ukuran Kertas -->
-              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                <span class="text-[11px] font-semibold text-slate-500 pl-2">Kertas:</span>
-                <button type="button" id="btn-paper-f4" onclick="setPreviewPaper('F4')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">F4 (215×330)</button>
-                <button type="button" id="btn-paper-a4" onclick="setPreviewPaper('A4')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">A4 (210×297)</button>
-              </div>
-
-              <!-- Jenis Font -->
-              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-                <span class="text-[11px] font-semibold text-slate-500 pl-2">Font:</span>
-                <button type="button" id="btn-font-times" onclick="setPreviewFont('times')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">Times</button>
-                <button type="button" id="btn-font-arial" onclick="setPreviewFont('arial')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Arial</button>
-              </div>
-            </div>
-
-            <!-- Fine Tuning Layout (Spasi & Font Size agar pas 1 halaman) -->
-            <div class="flex flex-wrap items-center gap-4 text-xs">
-              <label class="flex items-center gap-1.5 text-slate-600" title="Ukuran Huruf Isi Surat">
-                <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i>
-                <span>Ukuran:</span>
-                <input type="range" id="range-font-size" min="10" max="13" step="0.5" value="12" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
-                <span id="val-font-size" class="font-mono font-semibold w-8">12pt</span>
-              </label>
-
-              <label class="flex items-center gap-1.5 text-slate-600" title="Spasi Baris">
-                <i data-lucide="align-justify" class="w-3.5 h-3.5 text-slate-400"></i>
-                <span>Spasi:</span>
-                <input type="range" id="range-line-height" min="1.15" max="1.8" step="0.05" value="1.45" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
-                <span id="val-line-height" class="font-mono font-semibold w-7">1.45</span>
-              </label>
-
-              <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah">
-                <i data-lucide="move-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
-                <span>Margin:</span>
-                <input type="range" id="range-margin-v" min="10" max="25" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
-                <span id="val-margin-v" class="font-mono font-semibold w-9">15mm</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Scrollable Document Canvas -->
-          <div id="print-area-wrapper" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
-            <div id="preview-zoom-container" class="w-full flex flex-col items-center">
-              <!-- Lembar Surat Akan Dirender di Sini -->
             </div>
           </div>
         </div>
@@ -741,6 +715,90 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: REVIEW / VIEW SURAT SEBELUM CETAK                  -->
+  <!-- ========================================================= -->
+  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title" onclick="if (event.target === this) closePreviewModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
+    <div id="preview-modal-dialog" class="bg-slate-200 rounded-2xl shadow-2xl border border-slate-300 w-full max-w-6xl h-[94vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="no-print bg-white border-b border-slate-200 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+            <i data-lucide="file-search" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="preview-modal-title" class="text-sm sm:text-base font-bold text-slate-900">Review Surat</h3>
+            <p class="text-[11px] text-slate-500">Periksa tata letak kertas, font, dan isi surat sebelum mencetak</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printOnly()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs px-3 py-2 rounded-xl border border-slate-300 transition cursor-pointer">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Cetak Saja</span>
+          </button>
+          <button type="button" onclick="saveAndPrintLetter()" class="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Simpan & Cetak</span>
+          </button>
+          <button type="button" onclick="closePreviewModal()" aria-label="Tutup Review Surat" class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Toolbar -->
+      <div class="no-print bg-white/95 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs z-10">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Ukuran Kertas -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 pl-2">Kertas:</span>
+            <button type="button" id="btn-paper-f4" onclick="setPreviewPaper('F4')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">F4 (215×330)</button>
+            <button type="button" id="btn-paper-a4" onclick="setPreviewPaper('A4')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">A4 (210×297)</button>
+          </div>
+
+          <!-- Jenis Font -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 pl-2">Font:</span>
+            <button type="button" id="btn-font-times" onclick="setPreviewFont('times')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">Times</button>
+            <button type="button" id="btn-font-arial" onclick="setPreviewFont('arial')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Arial</button>
+          </div>
+        </div>
+
+        <!-- Fine Tuning Layout (Spasi & Font Size agar pas 1 halaman) -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <label class="flex items-center gap-1.5 text-slate-600" title="Ukuran Huruf Isi Surat">
+            <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span>Ukuran:</span>
+            <input type="range" id="range-font-size" min="10" max="13" step="0.5" value="12" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-font-size" class="font-mono font-semibold w-8">12pt</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 text-slate-600" title="Spasi Baris">
+            <i data-lucide="align-justify" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span>Spasi:</span>
+            <input type="range" id="range-line-height" min="1.15" max="1.8" step="0.05" value="1.45" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-line-height" class="font-mono font-semibold w-7">1.45</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah">
+            <i data-lucide="move-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span>Margin:</span>
+            <input type="range" id="range-margin-v" min="10" max="25" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-margin-v" class="font-mono font-semibold w-9">15mm</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Scrollable Document Canvas -->
+      <div id="print-area-wrapper" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
+        <div id="preview-zoom-container" class="w-full flex flex-col items-center">
+          <!-- Lembar Surat Akan Dirender di Sini -->
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ========================================================= -->
@@ -2020,6 +2078,19 @@ Wassalamu'alaikum Wr. Wb.`
       window.print();
     }
 
+    function openPreviewModal() {
+      renderPreview();
+      const modal = document.getElementById('preview-modal');
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
     // ==========================================
     // 8. TAB 2: KELOLA TEMPLATE SURAT
     // ==========================================
@@ -2655,6 +2726,15 @@ Wassalamu'alaikum Wr. Wb.`
       updateSidebarBadges();
       initBuatSurat();
       lucide.createIcons();
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const previewModal = document.getElementById('preview-modal');
+          if (previewModal && !previewModal.classList.contains('hidden')) {
+            closePreviewModal();
+          }
+        }
+      });
     });
   </script>
 </body>
