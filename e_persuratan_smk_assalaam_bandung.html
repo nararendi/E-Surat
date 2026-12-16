@@ -148,6 +148,7 @@
       }
       #preview-zoom-container {
         transform: none !important;
+        margin: 0 !important;
         width: 100% !important;
       }
       .paper-sheet {
@@ -747,8 +748,8 @@
   <!-- ========================================================= -->
   <!-- MODAL: REVIEW / VIEW SURAT SEBELUM CETAK                  -->
   <!-- ========================================================= -->
-  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title" onclick="if (event.target === this) closePreviewModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
-    <div id="preview-modal-dialog" class="bg-slate-200 rounded-2xl shadow-2xl border border-slate-300 w-full max-w-6xl h-[94vh] flex flex-col overflow-hidden">
+  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title" class="hidden fixed inset-0 z-50 bg-slate-200 flex flex-col">
+    <div id="preview-modal-dialog" class="bg-slate-200 w-screen h-screen flex flex-col overflow-hidden">
       <!-- Modal Header -->
       <div class="no-print bg-white border-b border-slate-200 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -792,6 +793,13 @@
             <button type="button" id="btn-font-times" onclick="setPreviewFont('times')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">Times</button>
             <button type="button" id="btn-font-arial" onclick="setPreviewFont('arial')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Arial</button>
           </div>
+
+          <!-- Zoom / Tampilan -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 pl-2">Zoom:</span>
+            <button type="button" id="btn-zoom-fit" onclick="setPreviewZoom('fit')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">Fit 1 Halaman</button>
+            <button type="button" id="btn-zoom-100" onclick="setPreviewZoom('100')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">100%</button>
+          </div>
         </div>
 
         <!-- Fine Tuning Layout (Spasi & Font Size agar pas 1 halaman) -->
@@ -820,8 +828,8 @@
       </div>
 
       <!-- Scrollable Document Canvas -->
-      <div id="print-area-wrapper" class="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start">
-        <div id="preview-zoom-container" class="w-full flex flex-col items-center">
+      <div id="print-area-wrapper" class="flex-1 overflow-auto p-3 sm:p-4 flex justify-center items-start">
+        <div id="preview-zoom-container" class="w-full flex flex-col items-center origin-top">
           <!-- Lembar Surat Akan Dirender di Sini -->
         </div>
       </div>
@@ -1215,6 +1223,7 @@ Wassalamu'alaikum Wr. Wb.`
       fieldValues: {},
       previewPaper: 'F4',
       previewFont: 'times',
+      previewZoomMode: 'fit',
       isReprintMode: false
     };
 
@@ -2089,6 +2098,7 @@ Wassalamu'alaikum Wr. Wb.`
       }
 
       container.innerHTML = pagesHTML;
+      applyPreviewZoom();
     }
 
     // ==========================================
@@ -2144,11 +2154,50 @@ Wassalamu'alaikum Wr. Wb.`
       window.print();
     }
 
+    function setPreviewZoom(mode) {
+      appState.previewZoomMode = mode;
+      const btnFit = document.getElementById('btn-zoom-fit');
+      const btn100 = document.getElementById('btn-zoom-100');
+      if (btnFit && btn100) {
+        btnFit.className = mode === 'fit'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        btn100.className = mode === '100'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      applyPreviewZoom();
+    }
+
+    function applyPreviewZoom() {
+      const modal = document.getElementById('preview-modal');
+      const wrapper = document.getElementById('print-area-wrapper');
+      const container = document.getElementById('preview-zoom-container');
+      if (!modal || modal.classList.contains('hidden') || !wrapper || !container) return;
+
+      const sheet = container.querySelector('.paper-sheet');
+      if (!sheet || appState.previewZoomMode === '100') {
+        container.style.transform = '';
+        container.style.marginBottom = '';
+        return;
+      }
+
+      const availW = Math.max(wrapper.clientWidth - 24, 240);
+      const availH = Math.max(wrapper.clientHeight - 24, 240);
+      const sheetW = sheet.offsetWidth || 812;
+      const sheetH = sheet.offsetHeight || 1247;
+      const scale = Math.max(0.32, Math.min(availW / sheetW, availH / sheetH, 1));
+
+      container.style.transform = `scale(${scale})`;
+      container.style.marginBottom = `${-Math.round(container.scrollHeight * (1 - scale))}px`;
+    }
+
     function openPreviewModal() {
       renderPreview();
       const modal = document.getElementById('preview-modal');
       modal.classList.remove('hidden');
       document.body.classList.add('overflow-hidden');
+      requestAnimationFrame(() => applyPreviewZoom());
     }
 
     function closePreviewModal() {
@@ -2809,6 +2858,8 @@ Wassalamu'alaikum Wr. Wb.`
           }
         }
       });
+
+      window.addEventListener('resize', () => applyPreviewZoom());
     });
   </script>
 </body>
