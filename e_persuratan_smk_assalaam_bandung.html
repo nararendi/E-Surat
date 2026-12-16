@@ -1840,18 +1840,14 @@ Wassalamu'alaikum Wr. Wb.`
       const cfg = appState.settings;
       let signatureVisualHTML = `<div class="h-20"></div>`;
 
-      if (cfg.ttdMode === 'digital') {
-        if (cfg.ttdDataUrl) {
-          const ttdWidth = Number(cfg.ttdSize) || 150;
-          const ttdOffset = Number(cfg.ttdOffsetY) || 0;
-          signatureVisualHTML = `
-            <div class="relative h-20 w-60 my-1 flex items-center justify-start overflow-visible">
-              <img src="${cfg.ttdDataUrl}" alt="Tanda Tangan" style="width: ${ttdWidth}px; max-height: 95px; object-fit: contain; transform: translateY(${ttdOffset}px);" class="pointer-events-none select-none" />
-            </div>
-          `;
-        } else {
-          signatureVisualHTML = getDefaultTtdSVG();
-        }
+      if (cfg.ttdMode === 'digital' && cfg.ttdDataUrl) {
+        const ttdWidth = Number(cfg.ttdSize) || 150;
+        const ttdOffset = Number(cfg.ttdOffsetY) || 0;
+        signatureVisualHTML = `
+          <div class="relative h-20 w-60 my-1 flex items-center justify-start overflow-visible">
+            <img src="${cfg.ttdDataUrl}" alt="Tanda Tangan" style="width: ${ttdWidth}px; max-height: 95px; object-fit: contain; transform: translateY(${ttdOffset}px);" class="pointer-events-none select-none" />
+          </div>
+        `;
       }
 
       return `
@@ -2597,7 +2593,7 @@ Wassalamu'alaikum Wr. Wb.`
         ttdBox.innerHTML = `<img src="${tempUploadedAssets.ttdDataUrl}" alt="Preview TTD" class="max-w-full max-h-full object-contain" />`;
         resetTtdBtn.classList.remove('hidden');
       } else {
-        ttdBox.innerHTML = `<span class="text-[11px] text-slate-400 text-center leading-tight">Menggunakan TTD & Stempel SVG Bawaan</span>`;
+        ttdBox.innerHTML = `<span class="text-[11px] text-slate-400 text-center leading-tight">Belum ada TTD (Kosong)</span>`;
         resetTtdBtn.classList.add('hidden');
       }
       lucide.createIcons();
@@ -2699,7 +2695,7 @@ Wassalamu'alaikum Wr. Wb.`
       } else {
         tempUploadedAssets.ttdDataUrl = '';
         document.getElementById('input-upload-ttd').value = '';
-        showToast('TTD dikembalikan ke TTD & stempel SVG bawaan.', 'warning');
+        showToast('TTD dihapus (kosong).', 'warning');
       }
       renderSettingsAssetPreviews();
     }
