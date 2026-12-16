@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Mammoth.js (Parse Word .docx di browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -476,10 +478,17 @@
             <h2 class="text-xl font-bold text-slate-900">Kelola Template Surat</h2>
             <p class="text-sm text-slate-500">Buat atau ubah format surat dinamis menggunakan variabel <code class="bg-slate-200 px-1.5 py-0.5 rounded text-xs font-mono">{{VARIABEL}}</code></p>
           </div>
-          <button onclick="openTemplateModal()" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Tambah Template Baru</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="cursor-pointer inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>Upload Word (.docx)</span>
+              <input type="file" id="input-upload-template-word" accept=".docx,.txt,.md" onchange="handleTemplateWordUpload(event)" class="hidden" />
+            </label>
+            <button onclick="openTemplateModal()" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Template Baru</span>
+            </button>
+          </div>
         </div>
 
         <!-- Info Variabel Bantuan -->
@@ -968,6 +977,19 @@
 
       <form onsubmit="saveTemplateForm(event)" class="space-y-4">
         <input type="hidden" id="tpl-id" />
+
+        <!-- Import Cepat dari Word (.docx) -->
+        <div class="p-3 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs text-blue-950">
+            <p class="font-semibold">Punya file surat Word (.docx)?</p>
+            <p class="text-[11px] text-blue-800">Upload file `.docx` untuk mengisi redaksi & variabel `{{...}}` secara otomatis.</p>
+          </div>
+          <label class="cursor-pointer inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-2 rounded-lg transition shrink-0">
+            <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+            <span>Pilih File .docx</span>
+            <input type="file" accept=".docx,.txt,.md" onchange="handleTemplateWordUpload(event, true)" class="hidden" />
+          </label>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Jenis Surat</label>
@@ -1008,6 +1030,8 @@
             <div class="flex flex-wrap gap-1">
               <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_SISWA}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+NAMA_SISWA</button>
               <button type="button" onclick="insertPlaceholderToEditor('{{KELAS}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+KELAS</button>
+              <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_GUKAR}}')" class="text-[10px] bg-teal-50 hover:bg-teal-100 text-teal-800 px-2 py-0.5 rounded border border-teal-300 font-mono">+NAMA_GUKAR</button>
+              <button type="button" onclick="insertPlaceholderToEditor('{{JABATAN_GUKAR}}')" class="text-[10px] bg-teal-50 hover:bg-teal-100 text-teal-800 px-2 py-0.5 rounded border border-teal-300 font-mono">+JABATAN_GUKAR</button>
               <button type="button" onclick="insertPlaceholderToEditor('{{KEPERLUAN}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+KEPERLUAN</button>
             </div>
           </div>
@@ -2675,6 +2699,195 @@ Wassalamu'alaikum Wr. Wb.`
 
     function closeTemplateModal() {
       document.getElementById('template-modal').classList.add('hidden');
+    }
+
+    async function handleTemplateWordUpload(event, keepExistingMeta = false) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const fileName = file.name || 'Template Surat';
+      const lowerName = fileName.toLowerCase();
+
+      if (lowerName.endsWith('.doc')) {
+        showToast('Format .doc lama tidak didukung browser. Simpan ulang di Word sebagai .docx terlebih dahulu.', 'error');
+        event.target.value = '';
+        return;
+      }
+
+      try {
+        let rawText = '';
+        if (lowerName.endsWith('.docx')) {
+          if (typeof mammoth === 'undefined') {
+            showToast('Library pembaca Word (.docx) belum termuat. Periksa koneksi internet.', 'error');
+            event.target.value = '';
+            return;
+          }
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          rawText = result.value || '';
+        } else {
+          rawText = await file.text();
+        }
+
+        if (!rawText.trim()) {
+          showToast('File kosong atau tidak berisi teks yang dapat dibaca.', 'error');
+          event.target.value = '';
+          return;
+        }
+
+        const parsed = parseUploadedLetterToTemplate(rawText, fileName);
+
+        if (!keepExistingMeta) {
+          openTemplateModal();
+          document.getElementById('template-modal-title').textContent = 'Buat Template dari File Word';
+          document.getElementById('tpl-nama').value = parsed.nama;
+          document.getElementById('tpl-perihal').value = parsed.perihal;
+          document.getElementById('tpl-mode-siswa').value = parsed.modeSiswa;
+          document.getElementById('tpl-lampiran-judul').value = parsed.lampiranJudul;
+        } else {
+          if (!document.getElementById('tpl-nama').value.trim()) {
+            document.getElementById('tpl-nama').value = parsed.nama;
+          }
+          if (!document.getElementById('tpl-perihal').value.trim()) {
+            document.getElementById('tpl-perihal').value = parsed.perihal;
+          }
+          document.getElementById('tpl-mode-siswa').value = parsed.modeSiswa;
+        }
+
+        document.getElementById('tpl-body').value = parsed.body;
+        showToast('File Word berhasil dibaca! Periksa variabel {{...}} lalu klik Simpan Template.');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file Word (.docx). Pastikan file tidak rusak atau terenkripsi.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function parseUploadedLetterToTemplate(rawText, fileName) {
+      const baseName = fileName.replace(/\.(docx|txt|md)$/i, '').replace(/[_-]+/g, ' ').trim();
+      let lines = rawText.replace(/\r\n/g, '\n').split('\n').map(l => l.trim());
+
+      // Buang baris kop surat di bagian atas jika ikut terbawa dari Word
+      const kopKeywords = /^(YAYASAN\s+ASSALAAM|SMK\s+ASSALAAM|NPSN\s*:|NSS\s*:|TERAKREDITASI|KOMPETENSI\s+KEAHLIAN|JL\.\s*SITUTARATE|E-?MAIL\s*:.*WEBSITE\s*:)/i;
+      let startIdx = 0;
+      while (startIdx < Math.min(lines.length, 15)) {
+        const line = lines[startIdx];
+        if (!line || kopKeywords.test(line)) {
+          startIdx++;
+        } else {
+          break;
+        }
+      }
+      lines = lines.slice(startIdx);
+
+      // Buang blok tanda tangan penutup di bagian bawah jika ikut terbawa
+      const sigStartIdx = lines.findIndex((l, idx) =>
+        idx > Math.floor(lines.length * 0.5) &&
+        /^(Bandung|Kab\.\s*Bandung|Kepala\s+Sekolah|Mengetahui)/i.test(l)
+      );
+      if (sigStartIdx !== -1) {
+        lines = lines.slice(0, sigStartIdx);
+      }
+
+      // Deteksi mode relasi data (Siswa / Gukar / Umum)
+      const fullLower = lines.join('\n').toLowerCase();
+      let modeSiswa = 'none';
+      if (/\b(nisn|nipd|orang tua|wali siswa|peserta didik)\b/.test(fullLower)) {
+        modeSiswa = /\b(terlampir|daftar nama|daftar peserta)\b/.test(fullLower) ? 'multi' : 'single';
+      } else if (/\b(nuptk|niy|guru|karyawan|pegawai|tenaga pendidik|ditugaskan)\b/.test(fullLower)) {
+        modeSiswa = /\b(terlampir|daftar nama|daftar guru)\b/.test(fullLower) ? 'multi-gukar' : 'single-gukar';
+      }
+
+      let detectedTitle = '';
+      let detectedPerihal = baseName;
+      const cleanedLines = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+
+        // Konversi [VAR] menjadi {{VAR}}
+        line = line.replace(/\[([A-Za-z0-9_\s]{2,30})\]/g, (_, inner) => {
+          return `{{${inner.trim().toUpperCase().replace(/\s+/g, '_')}}}`;
+        });
+
+        // Deteksi judul surat huruf kapital di awal
+        if (!detectedTitle && line.length > 5 && line === line.toUpperCase() && !line.includes(':') && /^[A-Z\s/()-]+$/.test(line)) {
+          detectedTitle = line;
+          cleanedLines.push(line);
+          continue;
+        }
+
+        // Deteksi Nomor / Lampiran / Perihal
+        if (/^(Nomor|No\.?)\s*:/i.test(line)) {
+          if (detectedTitle) {
+            cleanedLines.push('Nomor : {{NOMOR_SURAT}}');
+          }
+          continue;
+        }
+        if (/^Lampiran\s*:/i.test(line)) {
+          continue;
+        }
+        if (/^(Perihal|Hal)\s*:/i.test(line)) {
+          const val = line.split(':').slice(1).join(':').trim();
+          if (val && !val.includes('...')) detectedPerihal = val;
+          continue;
+        }
+
+        // Deteksi baris "Label : ...." atau "Label : ____" -> ubah ke {{VARIABEL}}
+        const kvMatch = line.match(/^([^:]{2,36}):\s*(.*)$/);
+        if (kvMatch) {
+          const label = kvMatch[1].trim();
+          const val = kvMatch[2].trim();
+          const isBlankPlaceholder = !val || /^[._\-\s]{3,}$/.test(val);
+          const lowerLabel = label.toLowerCase();
+
+          let mappedVar = '';
+          if (modeSiswa === 'single') {
+            if (lowerLabel.includes('nama lengkap') || lowerLabel === 'nama' || lowerLabel.includes('nama siswa')) mappedVar = '{{NAMA_SISWA}}';
+            else if (lowerLabel.includes('nipd') && lowerLabel.includes('nisn')) mappedVar = '{{NIPD}} / {{NISN}}';
+            else if (lowerLabel.includes('nipd') || lowerLabel === 'nis') mappedVar = '{{NIPD}}';
+            else if (lowerLabel.includes('nisn')) mappedVar = '{{NISN}}';
+            else if (lowerLabel.includes('kelas') || lowerLabel.includes('jurusan') || lowerLabel.includes('kompetensi')) mappedVar = '{{KELAS}}';
+            else if (lowerLabel.includes('tempat') || lowerLabel.includes('ttl') || lowerLabel.includes('lahir')) mappedVar = '{{TTL}}';
+            else if (lowerLabel.includes('orang tua') || lowerLabel.includes('ortu') || lowerLabel.includes('wali')) mappedVar = '{{NAMA_ORTU}}';
+            else if (lowerLabel.includes('alamat')) mappedVar = '{{ALAMAT}}';
+          } else if (modeSiswa === 'single-gukar') {
+            if (lowerLabel.includes('nama')) mappedVar = '{{NAMA_GUKAR}}';
+            else if (lowerLabel.includes('nip') || lowerLabel.includes('nuptk') || lowerLabel.includes('niy')) mappedVar = '{{NIP_GUKAR}}';
+            else if (lowerLabel.includes('jabatan') || lowerLabel.includes('tugas')) mappedVar = '{{JABATAN_GUKAR}}';
+            else if (lowerLabel.includes('status')) mappedVar = '{{STATUS_GUKAR}}';
+            else if (lowerLabel.includes('tempat') || lowerLabel.includes('ttl') || lowerLabel.includes('lahir')) mappedVar = '{{TTL_GUKAR}}';
+            else if (lowerLabel.includes('hp') || lowerLabel.includes('telp') || lowerLabel.includes('wa')) mappedVar = '{{HP_GUKAR}}';
+            else if (lowerLabel.includes('alamat')) mappedVar = '{{ALAMAT_GUKAR}}';
+          }
+
+          if (mappedVar) {
+            cleanedLines.push(`${label} : ${mappedVar}`);
+            continue;
+          }
+          if (isBlankPlaceholder) {
+            const key = label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+            cleanedLines.push(`${label} : {{${key}}}`);
+            continue;
+          }
+        }
+
+        // Ganti titik-titik panjang di tengah kalimat dengan {{ISIAN}}
+        line = line.replace(/\.{4,}|_{4,}/g, '{{ISIAN}}');
+        cleanedLines.push(line);
+      }
+
+      // Rapikan baris kosong berlebih
+      const body = cleanedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+      return {
+        nama: detectedTitle ? detectedTitle.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()) : baseName,
+        perihal: detectedPerihal || baseName,
+        modeSiswa,
+        lampiranJudul: modeSiswa.startsWith('multi') ? (detectedTitle || `DAFTAR ${baseName.toUpperCase()}`) : '',
+        body
+      };
     }
 
     function insertPlaceholderToEditor(tag) {
