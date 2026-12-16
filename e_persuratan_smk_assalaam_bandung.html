@@ -1795,7 +1795,7 @@ Wassalamu'alaikum Wr. Wb.`
       const cfg = appState.settings;
       const logoSize = Number(cfg.logoSize) || 90;
       const logoHTML = cfg.logoDataUrl
-        ? `<img src="${cfg.logoDataUrl}" alt="Logo Kop Surat" style="width: ${logoSize}px; height: ${logoSize}px; object-fit: contain;" class="block mx-auto" />`
+        ? `<img src="${cfg.logoDataUrl}" alt="Logo Kop Surat" style="width: ${logoSize}px; height: auto; max-height: ${logoSize}px; object-fit: contain;" class="block" />`
         : getDefaultLogoSVG(logoSize);
 
       const npsn = cfg.npsn || '';
@@ -1805,24 +1805,24 @@ Wassalamu'alaikum Wr. Wb.`
       const website = cfg.website || '';
 
       return `
-        <div class="flex items-center gap-3">
-          <!-- Logo Resmi Sekolah -->
-          <div style="width: ${logoSize}px;" class="shrink-0 flex items-center justify-center">
+        <div class="relative w-full">
+          <!-- Logo Resmi Sekolah (Overlay di kiri tanpa menggeser teks tengah) -->
+          <div style="width: ${logoSize}px;" class="absolute left-0 top-1 flex items-center justify-start pointer-events-none">
             ${logoHTML}
           </div>
-          <!-- Teks Kop -->
-          <div class="flex-1 text-center leading-tight text-black">
-            <p class="text-[13pt] font-bold tracking-wide uppercase">${cfg.yayasan}</p>
-            <h1 class="text-[19pt] font-extrabold tracking-wide uppercase leading-none mt-0.5">${cfg.sekolah}</h1>
+          <!-- Teks Kop (Simetris penuh selebar kertas) -->
+          <div class="relative z-10 w-full text-center leading-tight text-black">
+            <p class="text-[13.5pt] font-bold tracking-wide uppercase">${cfg.yayasan}</p>
+            <h1 class="text-[21pt] font-extrabold tracking-wide uppercase leading-none mt-0.5">${cfg.sekolah}</h1>
             ${(npsn || nss) ? `
-              <p class="text-[10pt] font-bold mt-1 flex items-center justify-center gap-6">
+              <p class="text-[9.5pt] font-bold mt-1 flex items-center justify-center gap-8">
                 ${npsn ? `<span><span class="underline">NPSN :</span> ${npsn}</span>` : ''}
                 ${nss ? `<span><span class="underline">NSS :</span> ${nss}</span>` : ''}
               </p>
             ` : ''}
-            ${akreditasi ? `<p class="text-[10pt] font-bold uppercase mt-0.5">${akreditasi}</p>` : ''}
-            ${cfg.subkop ? `<p class="text-[8.5pt] mt-0.5"><span class="underline">Kompetensi Keahlian :</span> ${cfg.subkop}</p>` : ''}
-            <p class="text-[8.5pt] mt-0.5">
+            ${akreditasi ? `<p class="text-[9.5pt] font-bold uppercase mt-0.5">${akreditasi}</p>` : ''}
+            ${cfg.subkop ? `<p class="text-[8pt] mt-0.5 whitespace-nowrap"><span class="underline">Kompetensi Keahlian :</span> ${cfg.subkop}</p>` : ''}
+            <p class="text-[7.8pt] mt-0.5 whitespace-nowrap">
               ${cfg.alamat}
               ${email ? ` <span class="italic"><span class="underline">E-mail :</span> ${email}</span>` : ''}
               ${website ? ` <span class="italic"><span class="underline">Website :</span> ${website}</span>` : ''}
