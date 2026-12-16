@@ -79,10 +79,10 @@
 
     /* Kop Surat Garis Ganda Resmi */
     .kop-divider {
-      border-top: 3px solid #000000;
-      border-bottom: 1px solid #000000;
+      border-top: 3px solid #1d4ed8;
+      border-bottom: 1px solid #1d4ed8;
       height: 5px;
-      margin-top: 8px;
+      margin-top: 6px;
       margin-bottom: 14px;
     }
 
@@ -159,6 +159,12 @@
       }
       .lampiran-table th {
         background-color: #e5e7eb !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .kop-divider {
+        border-top-color: #1d4ed8 !important;
+        border-bottom-color: #1d4ed8 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -596,19 +602,37 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan</label>
                 <input type="text" id="cfg-sekolah" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
               </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:col-span-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NPSN</label>
+                  <input type="text" id="cfg-npsn" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NSS</label>
+                  <input type="text" id="cfg-nss" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Status Akreditasi</label>
+                  <input type="text" id="cfg-akreditasi" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
+                </div>
+              </div>
               <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bidang Keahlian / Sub-Header Kop</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Kompetensi Keahlian</label>
                 <input type="text" id="cfg-subkop" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
               </div>
               <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat & Telepon</label>
                 <input type="text" id="cfg-alamat" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Telepon / Website / Email</label>
-                <input type="text" id="cfg-kontak" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail</label>
+                <input type="text" id="cfg-email" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
               </div>
               <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Website</label>
+                <input type="text" id="cfg-website" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
+              </div>
+              <div class="md:col-span-2">
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Kota Penerbit Surat (untuk tanggal TTD)</label>
                 <input type="text" id="cfg-kota" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none" />
               </div>
@@ -978,18 +1002,22 @@
     };
 
     const DEFAULT_SETTINGS = {
-      yayasan: 'YAYASAN ASSALAAM BANDUNG',
+      yayasan: 'YAYASAN ASSALAAM',
       sekolah: 'SMK ASSALAAM BANDUNG',
-      subkop: 'BIDANG KEAHLIAN: TEKNOLOGI INFORMASI & KOMUNIKASI • TEKNOLOGI OTOMOTIF (TERAKREDITASI A)',
-      alamat: 'Jl. Situtarate - Terusan Cibaduyut, Kab. Bandung 40239 Telp. (022) 5420220',
-      kontak: 'Website: www.smkassalaambandung.sch.id | Email: info@smkassalaambandung.sch.id',
+      npsn: '20256573',
+      nss: '402020826071',
+      akreditasi: 'TERAKREDITASI “A”',
+      subkop: '1. Teknik Kendaraan Ringan Otomotif, 2. Teknik Bisnis Sepeda Motor 3. Rekayasa Perangkat Lunak',
+      alamat: 'JL. Situtarate – Cibaduyut ☎ 5420220 Kab. Bandung 40239',
+      email: 'smk@smkassalaambandung.sch.id',
+      website: 'smkassalaambandung.sch.id',
       kota: 'Bandung',
       jabatan: 'Kepala Sekolah,',
       kepsek: 'H. Luthfi Almanfaluthi, S.T., M.Pd.',
       nip: 'NUPTK. 4538761662200012',
       ttdMode: 'digital',
       logoDataUrl: '',
-      logoSize: 80,
+      logoSize: 90,
       ttdDataUrl: '',
       ttdSize: 150,
       ttdOffsetY: 0,
@@ -1194,7 +1222,23 @@ Wassalamu'alaikum Wr. Wb.`
         const savedStudents = localStorage.getItem(STORAGE_KEYS.STUDENTS);
         const savedArchive = localStorage.getItem(STORAGE_KEYS.ARCHIVE);
 
-        appState.settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
+        const parsedSettings = savedSettings ? JSON.parse(savedSettings) : null;
+        if (parsedSettings && parsedSettings.yayasan === 'YAYASAN ASSALAAM BANDUNG' && typeof parsedSettings.subkop === 'string' && parsedSettings.subkop.startsWith('BIDANG KEAHLIAN:')) {
+          appState.settings = {
+            ...parsedSettings,
+            yayasan: DEFAULT_SETTINGS.yayasan,
+            npsn: DEFAULT_SETTINGS.npsn,
+            nss: DEFAULT_SETTINGS.nss,
+            akreditasi: DEFAULT_SETTINGS.akreditasi,
+            subkop: DEFAULT_SETTINGS.subkop,
+            alamat: DEFAULT_SETTINGS.alamat,
+            email: DEFAULT_SETTINGS.email,
+            website: DEFAULT_SETTINGS.website,
+            logoSize: DEFAULT_SETTINGS.logoSize
+          };
+        } else {
+          appState.settings = parsedSettings ? { ...DEFAULT_SETTINGS, ...parsedSettings } : { ...DEFAULT_SETTINGS };
+        }
         appState.templates = savedTemplates ? JSON.parse(savedTemplates) : JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
         appState.students = savedStudents ? JSON.parse(savedStudents) : JSON.parse(JSON.stringify(DEFAULT_STUDENTS));
         appState.archive = savedArchive ? JSON.parse(savedArchive) : [];
@@ -1707,15 +1751,22 @@ Wassalamu'alaikum Wr. Wb.`
       }
     }
 
-    function getDefaultLogoSVG(sizePx = 80) {
+    function getDefaultLogoSVG(sizePx = 90) {
       return `
-        <svg viewBox="0 0 100 100" style="width: ${sizePx}px; height: ${sizePx}px;" class="block mx-auto">
-          <polygon points="50,4 92,26 92,74 50,96 8,74 8,26" fill="#065f46" stroke="#022c22" stroke-width="3"/>
-          <polygon points="50,11 85,30 85,70 50,89 15,70 15,30" fill="none" stroke="#fbbf24" stroke-width="2"/>
-          <circle cx="50" cy="46" r="16" fill="#ffffff"/>
-          <path d="M40 50 L50 35 L60 50 Z" fill="#065f46"/>
-          <rect x="43" y="50" width="14" height="8" fill="#d97706"/>
-          <text x="50" y="75" font-family="Arial, sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff" text-anchor="middle">ASSALAAM</text>
+        <svg viewBox="0 0 120 100" style="width: ${sizePx}px; height: auto;" class="block mx-auto">
+          <!-- Lingkaran Matahari Kuning -->
+          <path d="M16 58 A36 36 0 0 1 88 58 Z" fill="#fef000"/>
+          <!-- Teks SMK -->
+          <text x="10" y="54" font-family="Arial, sans-serif" font-size="20" font-weight="900" fill="#1d4ed8" letter-spacing="-0.5">SMK</text>
+          <!-- Menara Masjid -->
+          <path d="M68 24 L74 32 L74 56 L62 56 L62 32 Z" fill="#0284c7"/>
+          <path d="M68 18 L71 25 L65 25 Z" fill="#0284c7"/>
+          <rect x="65" y="36" width="6" height="6" rx="3" fill="#ffffff"/>
+          <rect x="65" y="45" width="6" height="7" fill="#ffffff"/>
+          <!-- Teks assalaam -->
+          <text x="60" y="74" font-family="Arial, sans-serif" font-size="18.5" font-weight="800" fill="#0284c7" text-anchor="middle" letter-spacing="0.4">assalaam</text>
+          <!-- Tagline -->
+          <text x="60" y="88" font-family="Arial, sans-serif" font-size="7.2" font-weight="700" fill="#1e293b" text-anchor="middle" letter-spacing="0.3">INDUSTRIES EDUCATION BASED</text>
         </svg>
       `;
     }
@@ -1742,24 +1793,40 @@ Wassalamu'alaikum Wr. Wb.`
 
     function buildKopSuratHTML() {
       const cfg = appState.settings;
-      const logoSize = Number(cfg.logoSize) || 80;
+      const logoSize = Number(cfg.logoSize) || 90;
       const logoHTML = cfg.logoDataUrl
         ? `<img src="${cfg.logoDataUrl}" alt="Logo Kop Surat" style="width: ${logoSize}px; height: ${logoSize}px; object-fit: contain;" class="block mx-auto" />`
         : getDefaultLogoSVG(logoSize);
 
+      const npsn = cfg.npsn || '';
+      const nss = cfg.nss || '';
+      const akreditasi = cfg.akreditasi || '';
+      const email = cfg.email || '';
+      const website = cfg.website || '';
+
       return `
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3">
           <!-- Logo Resmi Sekolah -->
-          <div style="width: ${logoSize}px; height: ${logoSize}px;" class="shrink-0 flex items-center justify-center">
+          <div style="width: ${logoSize}px;" class="shrink-0 flex items-center justify-center">
             ${logoHTML}
           </div>
           <!-- Teks Kop -->
-          <div class="flex-1 text-center leading-tight">
-            <p class="text-[11pt] font-bold tracking-wide uppercase">${cfg.yayasan}</p>
-            <h1 class="text-[16pt] font-extrabold tracking-wide uppercase mt-0.5">${cfg.sekolah}</h1>
-            <p class="text-[8.5pt] font-bold mt-0.5">${cfg.subkop}</p>
-            <p class="text-[9pt] mt-1">${cfg.alamat}</p>
-            <p class="text-[8.5pt] italic">${cfg.kontak}</p>
+          <div class="flex-1 text-center leading-tight text-black">
+            <p class="text-[13pt] font-bold tracking-wide uppercase">${cfg.yayasan}</p>
+            <h1 class="text-[19pt] font-extrabold tracking-wide uppercase leading-none mt-0.5">${cfg.sekolah}</h1>
+            ${(npsn || nss) ? `
+              <p class="text-[10pt] font-bold mt-1 flex items-center justify-center gap-6">
+                ${npsn ? `<span><span class="underline">NPSN :</span> ${npsn}</span>` : ''}
+                ${nss ? `<span><span class="underline">NSS :</span> ${nss}</span>` : ''}
+              </p>
+            ` : ''}
+            ${akreditasi ? `<p class="text-[10pt] font-bold uppercase mt-0.5">${akreditasi}</p>` : ''}
+            ${cfg.subkop ? `<p class="text-[8.5pt] mt-0.5"><span class="underline">Kompetensi Keahlian :</span> ${cfg.subkop}</p>` : ''}
+            <p class="text-[8.5pt] mt-0.5">
+              ${cfg.alamat}
+              ${email ? ` <span class="italic"><span class="underline">E-mail :</span> ${email}</span>` : ''}
+              ${website ? ` <span class="italic"><span class="underline">Website :</span> ${website}</span>` : ''}
+            </p>
           </div>
         </div>
         <div class="kop-divider"></div>
@@ -2638,9 +2705,13 @@ Wassalamu'alaikum Wr. Wb.`
       const c = appState.settings;
       document.getElementById('cfg-yayasan').value = c.yayasan;
       document.getElementById('cfg-sekolah').value = c.sekolah;
+      document.getElementById('cfg-npsn').value = c.npsn || '';
+      document.getElementById('cfg-nss').value = c.nss || '';
+      document.getElementById('cfg-akreditasi').value = c.akreditasi || '';
       document.getElementById('cfg-subkop').value = c.subkop;
       document.getElementById('cfg-alamat').value = c.alamat;
-      document.getElementById('cfg-kontak').value = c.kontak;
+      document.getElementById('cfg-email').value = c.email || '';
+      document.getElementById('cfg-website').value = c.website || '';
       document.getElementById('cfg-kota').value = c.kota;
       document.getElementById('cfg-jabatan').value = c.jabatan;
       document.getElementById('cfg-kepsek').value = c.kepsek;
@@ -2670,9 +2741,13 @@ Wassalamu'alaikum Wr. Wb.`
         appState.settings = {
           yayasan: document.getElementById('cfg-yayasan').value.trim(),
           sekolah: document.getElementById('cfg-sekolah').value.trim(),
+          npsn: document.getElementById('cfg-npsn').value.trim(),
+          nss: document.getElementById('cfg-nss').value.trim(),
+          akreditasi: document.getElementById('cfg-akreditasi').value.trim(),
           subkop: document.getElementById('cfg-subkop').value.trim(),
           alamat: document.getElementById('cfg-alamat').value.trim(),
-          kontak: document.getElementById('cfg-kontak').value.trim(),
+          email: document.getElementById('cfg-email').value.trim(),
+          website: document.getElementById('cfg-website').value.trim(),
           kota: document.getElementById('cfg-kota').value.trim(),
           jabatan: document.getElementById('cfg-jabatan').value.trim(),
           kepsek: document.getElementById('cfg-kepsek').value.trim(),
