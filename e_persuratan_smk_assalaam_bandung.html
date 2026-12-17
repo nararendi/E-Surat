@@ -2109,8 +2109,15 @@ Wassalamu'alaikum Wr. Wb.`
         if (hasRemoteSettings) {
           appState.settings = { ...DEFAULT_SETTINGS, ...remoteData.settings };
         }
+        let needCloudPush = false;
         if (hasRemoteTemplates) {
           appState.templates = remoteData.templates;
+          const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
+          const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
+          if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
+            appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
+            needCloudPush = true;
+          }
         }
         if (Array.isArray(remoteData.students) && (remoteData.students.length > 0 || hasRemoteTemplates)) {
           appState.students = remoteData.students;
@@ -2130,6 +2137,9 @@ Wassalamu'alaikum Wr. Wb.`
           await syncToGoogleSheets();
         } else {
           persistState(true);
+          if (needCloudPush) {
+            await syncToGoogleSheets();
+          }
           updateSidebarBadges();
           initBuatSurat();
           if (appState.currentTab === 'template-surat') renderTemplateList();
