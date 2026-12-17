@@ -1972,6 +1972,95 @@ Wassalamu'alaikum Wr. Wb.`
       return /(^|_)(TANGGAL|TGL)(_|$)/.test(key);
     }
 
+    function formatEYD(str, isKelas = false) {
+      const text = String(str || '').trim();
+      if (!text || text === '-') return text || '-';
+      const upperTokens = new Set([
+        'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII',
+        'RT', 'RW', 'SMK', 'SMA', 'SMP', 'SD', 'RPL', 'TKR', 'TKRO', 'TSM', 'TBSM',
+        'TKJ', 'DKV', 'MP', 'AKL', 'GTY', 'GTT', 'PTY', 'PTT', 'TU', 'OSIS', 'LKS', 'WIB'
+      ]);
+      const lowerWords = new Set(['di', 'ke', 'dari', 'dan', 'yang', 'atau', 'pada', 'untuk', 'dengan', 'bin', 'binti']);
+
+      return text
+        .split(/\s+/)
+        .map((word, idx) => {
+          const cleanAlpha = word.replace(/[.,/()-]/g, '').toUpperCase();
+          if (upperTokens.has(cleanAlpha)) {
+            return word.toUpperCase();
+          }
+          if (isKelas && /^[0-9]+[A-Z]*$/i.test(cleanAlpha)) {
+            return word.toUpperCase();
+          }
+          const lower = word.toLowerCase();
+          if (idx > 0 && lowerWords.has(lower)) {
+            return lower;
+          }
+          return lower.replace(/(^|[-(/])([a-z])/g, (_, p1, p2) => p1 + p2.toUpperCase());
+        })
+        .join(' ');
+    }
+
+    function formatTanggalLahirEYD(raw) {
+      const text = String(raw || '').trim();
+      if (!text || text === '-') return '-';
+
+      const months = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+      const monthMap = {
+        jan: 1, januari: 1, january: 1,
+        feb: 2, februari: 2, february: 2, peb: 2, pebruari: 2,
+        mar: 3, maret: 3, march: 3,
+        apr: 4, april: 4,
+        mei: 5, may: 5,
+        jun: 6, juni: 6, june: 6,
+        jul: 7, juli: 7, july: 7,
+        agu: 8, agus: 8, agustus: 8, aug: 8, august: 8,
+        sep: 9, sept: 9, september: 9,
+        okt: 10, oktober: 10, oct: 10, october: 10,
+        nov: 11, november: 11, nop: 11, nopember: 11,
+        des: 12, desember: 12, dec: 12, december: 12
+      };
+
+      // ISO: YYYY-MM-DD
+      let m = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (m) {
+        const y = m[1];
+        const mo = months[parseInt(m[2], 10) - 1];
+        const d = parseInt(m[3], 10);
+        if (mo && d >= 1 && d <= 31) return `${d} ${mo} ${y}`;
+      }
+
+      // Numeric: DD/MM/YYYY or DD-MM-YYYY (or MM/DD/YYYY if second > 12)
+      m = text.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
+      if (m) {
+        let p1 = parseInt(m[1], 10);
+        let p2 = parseInt(m[2], 10);
+        let y = m[3].length === 2 ? (parseInt(m[3], 10) > 40 ? `19${m[3]}` : `20${m[3]}`) : m[3];
+        let day = p1;
+        let monthIdx = p2;
+        if (p2 > 12 && p1 <= 12) {
+          day = p2;
+          monthIdx = p1;
+        }
+        const mo = months[monthIdx - 1];
+        if (mo && day >= 1 && day <= 31) return `${day} ${mo} ${y}`;
+      }
+
+      // Textual: D/DD Month YYYY or DD-MMM-YYYY
+      m = text.match(/^(\d{1,2})[\s-]+([A-Za-z]+)[\s-]+(\d{2,4})$/);
+      if (m) {
+        const day = parseInt(m[1], 10);
+        const monthIdx = monthMap[m[2].toLowerCase()];
+        const y = m[3].length === 2 ? (parseInt(m[3], 10) > 40 ? `19${m[3]}` : `20${m[3]}`) : m[3];
+        if (monthIdx && day >= 1 && day <= 31) return `${day} ${months[monthIdx - 1]} ${y}`;
+      }
+
+      return formatEYD(text);
+    }
+
     function generateNomorSurat(formatStr, seqNum, isoDateStr) {
       const dateObj = isoDateStr ? new Date(isoDateStr) : new Date();
       const month = dateObj.getMonth() + 1;
@@ -3598,11 +3687,13 @@ Wassalamu'alaikum Wr. Wb.`
       const kw = document.getElementById('search-master-siswa').value.toLowerCase().trim();
       const kelasFilter = filterKelasSel.value;
 
-      const filtered = appState.students.filter(s => {
-        const matchKelas = !kelasFilter || s.kelas === kelasFilter;
-        const matchKw = !kw || s.nama.toLowerCase().includes(kw) || s.nipd.includes(kw) || s.nisn.includes(kw);
-        return matchKelas && matchKw;
-      });
+      const filtered = appState.students
+        .filter(s => {
+          const matchKelas = !kelasFilter || s.kelas === kelasFilter;
+          const matchKw = !kw || s.nama.toLowerCase().includes(kw) || s.nipd.includes(kw) || s.nisn.includes(kw);
+          return matchKelas && matchKw;
+        })
+        .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">Tidak ada data siswa yang ditemukan.</td></tr>`;
@@ -3611,6 +3702,11 @@ Wassalamu'alaikum Wr. Wb.`
 
       tbody.innerHTML = filtered.map((s, idx) => {
         const parts = splitStudentTTL(s);
+        const namaUpper = (s.nama || '-').toUpperCase();
+        const kelasEYD = formatEYD(s.kelas, true);
+        const tempatEYD = formatEYD(parts.tempat);
+        const tglFormatted = formatTanggalLahirEYD(parts.tglLahir);
+        const alamatEYD = formatEYD(s.alamat);
         return `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
@@ -3618,16 +3714,16 @@ Wassalamu'alaikum Wr. Wb.`
             <span class="font-semibold text-slate-800">${s.nipd}</span><br/>
             <span class="text-slate-400">${s.nisn}</span>
           </td>
-          <td class="py-3 px-4 font-semibold text-slate-900">${s.nama}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${namaUpper}</td>
           <td class="py-3 px-4 text-center">
             <span class="inline-block w-6 h-6 leading-6 rounded-full text-xs font-bold ${s.jk === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}">${s.jk}</span>
           </td>
           <td class="py-3 px-4 whitespace-nowrap">
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">${s.kelas}</span>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">${kelasEYD}</span>
           </td>
-          <td class="py-3 px-4 text-xs text-slate-700">${parts.tempat || '-'}</td>
-          <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${parts.tglLahir || '-'}</td>
-          <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${(s.alamat || '').replace(/"/g, '&quot;')}">${s.alamat || '-'}</td>
+          <td class="py-3 px-4 text-xs text-slate-700">${tempatEYD}</td>
+          <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${tglFormatted}</td>
+          <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${alamatEYD.replace(/"/g, '&quot;')}">${alamatEYD}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <button onclick="openSiswaModal('${s.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
               <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -3697,20 +3793,20 @@ Wassalamu'alaikum Wr. Wb.`
     function saveSiswaForm(e) {
       e.preventDefault();
       const id = document.getElementById('sw-id').value;
-      const tempatLahir = document.getElementById('sw-tempat').value.trim();
-      const tglLahir = document.getElementById('sw-tgl-lahir').value.trim();
+      const tempatLahir = formatEYD(document.getElementById('sw-tempat').value.trim());
+      const tglLahir = formatTanggalLahirEYD(document.getElementById('sw-tgl-lahir').value.trim());
       const data = {
         id: id || 'sw-' + Date.now(),
         nipd: document.getElementById('sw-nipd').value.trim(),
         nisn: document.getElementById('sw-nisn').value.trim(),
-        nama: document.getElementById('sw-nama').value.trim(),
+        nama: document.getElementById('sw-nama').value.trim().toUpperCase(),
         jk: document.getElementById('sw-jk').value,
-        kelas: document.getElementById('sw-kelas').value.trim().toUpperCase(),
+        kelas: formatEYD(document.getElementById('sw-kelas').value.trim(), true),
         tempatLahir,
         tglLahir,
-        ttl: [tempatLahir, tglLahir].filter(Boolean).join(', '),
-        ortu: document.getElementById('sw-ortu').value.trim() || '-',
-        alamat: document.getElementById('sw-alamat').value.trim()
+        ttl: [tempatLahir, tglLahir].filter(v => v && v !== '-').join(', '),
+        ortu: formatEYD(document.getElementById('sw-ortu').value.trim() || '-'),
+        alamat: formatEYD(document.getElementById('sw-alamat').value.trim())
       };
 
       if (id) {
@@ -3773,18 +3869,18 @@ Wassalamu'alaikum Wr. Wb.`
         if (idx === 0 && (clean[0].toLowerCase().includes('nipd') || clean[2].toLowerCase().includes('nama'))) {
           return;
         }
-        const tempatLahir = clean[5] || '-';
-        const tglLahir = clean[6] || '-';
-        const alamat = clean.length >= 9 ? (clean[8] || '-') : (clean[7] || '-');
-        const ortu = clean.length >= 9 ? (clean[7] || '-') : '-';
+        const tempatLahir = formatEYD(clean[5] || '-');
+        const tglLahir = formatTanggalLahirEYD(clean[6] || '-');
+        const alamat = formatEYD(clean.length >= 9 ? (clean[8] || '-') : (clean[7] || '-'));
+        const ortu = formatEYD(clean.length >= 9 ? (clean[7] || '-') : '-');
 
         appState.students.unshift({
           id: 'sw-' + Date.now() + '-' + idx,
           nipd: clean[0] || '-',
           nisn: clean[1] || '-',
-          nama: clean[2],
+          nama: clean[2].toUpperCase(),
           jk: (clean[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
-          kelas: (clean[4] || 'X UMUM').toUpperCase(),
+          kelas: formatEYD(clean[4] || 'X Umum', true),
           tempatLahir,
           tglLahir,
           ttl: [tempatLahir, tglLahir].filter(v => v && v !== '-').join(', ') || '-',
@@ -3862,11 +3958,13 @@ Wassalamu'alaikum Wr. Wb.`
       const kw = document.getElementById('search-master-gukar').value.toLowerCase().trim();
       const statusFilter = filterStatusSel.value;
 
-      const filtered = appState.gukar.filter(g => {
-        const matchStatus = !statusFilter || g.status === statusFilter;
-        const matchKw = !kw || g.nama.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw);
-        return matchStatus && matchKw;
-      });
+      const filtered = appState.gukar
+        .filter(g => {
+          const matchStatus = !statusFilter || g.status === statusFilter;
+          const matchKw = !kw || g.nama.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw);
+          return matchStatus && matchKw;
+        })
+        .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-sm">Belum ada data guru & karyawan. Klik "Tambah Gukar" atau "Impor Excel".</td></tr>`;
@@ -3876,8 +3974,8 @@ Wassalamu'alaikum Wr. Wb.`
       tbody.innerHTML = filtered.map((g, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
-          <td class="py-3 px-4 font-semibold text-slate-900">${g.nama}</td>
-          <td class="py-3 px-4 text-xs text-slate-700">${g.jabatan || '-'}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${(g.nama || '-').toUpperCase()}</td>
+          <td class="py-3 px-4 text-xs text-slate-700">${formatEYD(g.jabatan || '-')}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <button onclick="openGukarModal('${g.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
               <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -3932,12 +4030,12 @@ Wassalamu'alaikum Wr. Wb.`
         id: id || 'gk-' + Date.now(),
         nip: document.getElementById('gk-nip').value.trim(),
         status: document.getElementById('gk-status').value.trim().toUpperCase(),
-        nama: document.getElementById('gk-nama').value.trim(),
+        nama: document.getElementById('gk-nama').value.trim().toUpperCase(),
         jk: document.getElementById('gk-jk').value,
-        jabatan: document.getElementById('gk-jabatan').value.trim(),
-        ttl: document.getElementById('gk-ttl').value.trim(),
+        jabatan: formatEYD(document.getElementById('gk-jabatan').value.trim()),
+        ttl: formatEYD(document.getElementById('gk-ttl').value.trim()),
         telepon: document.getElementById('gk-telepon').value.trim(),
-        alamat: document.getElementById('gk-alamat').value.trim()
+        alamat: formatEYD(document.getElementById('gk-alamat').value.trim())
       };
 
       if (id) {
@@ -4002,9 +4100,9 @@ Wassalamu'alaikum Wr. Wb.`
           appState.gukar.unshift({
             id: 'gk-' + Date.now() + '-' + idx,
             nip: '-',
-            nama: clean[0],
+            nama: clean[0].toUpperCase(),
             jk: 'L',
-            jabatan: clean[1] || 'Guru',
+            jabatan: formatEYD(clean[1] || 'Guru'),
             status: 'GTY',
             ttl: '-',
             telepon: '-',
@@ -4015,13 +4113,13 @@ Wassalamu'alaikum Wr. Wb.`
           appState.gukar.unshift({
             id: 'gk-' + Date.now() + '-' + idx,
             nip: clean[0] || '-',
-            nama: clean[1],
+            nama: clean[1].toUpperCase(),
             jk: (clean[2] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
-            jabatan: clean[3] || 'Guru',
+            jabatan: formatEYD(clean[3] || 'Guru'),
             status: (clean[4] || 'GTY').toUpperCase(),
-            ttl: clean[5] || '-',
+            ttl: formatEYD(clean[5] || '-'),
             telepon: clean[6] || '-',
-            alamat: clean[7] || '-'
+            alamat: formatEYD(clean[7] || '-')
           });
           addedCount++;
         }
