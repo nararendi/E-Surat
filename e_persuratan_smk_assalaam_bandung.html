@@ -947,9 +947,16 @@
 
           <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah">
             <i data-lucide="move-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
-            <span>Margin:</span>
+            <span>Atas/Bawah:</span>
             <input type="range" id="range-margin-v" min="8" max="25" step="1" value="12" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
             <span id="val-margin-v" class="font-mono font-semibold w-9">12mm</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Kiri & Kanan">
+            <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-slate-400"></i>
+            <span>Kiri/Kanan:</span>
+            <input type="range" id="range-margin-h" min="8" max="30" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-margin-h" class="font-mono font-semibold w-9">15mm</span>
           </label>
         </div>
       </div>
@@ -2185,21 +2192,23 @@ Wassalamu'alaikum Wr. Wb.`
       `;
     }
 
-    function formatBodyTextToHTML(rawText) {
+    function formatBodyTextToHTML(rawText, stripTopMeta = false) {
       // Pisahkan per baris, deteksi baris "Label : Value" agar rapi dengan tabel alignment
       const lines = rawText.split('\n');
       let html = '';
       let kvBuffer = [];
+      let inAddressBlock = false;
+      let pastBodyStart = false;
 
       const flushKvBuffer = () => {
         if (kvBuffer.length === 0) return;
-        html += `<table class="w-full my-2.5 ml-4" style="border-collapse: collapse;">`;
+        html += `<table class="my-2.5" style="width: calc(100% - 1.5rem); margin-left: 1.5rem; border-collapse: collapse;">`;
         kvBuffer.forEach(item => {
           html += `
             <tr>
-              <td class="align-top py-0.5 pr-2" style="width: 34%;">${item.label}</td>
+              <td class="align-top py-0.5 pr-2" style="width: 28%;">${item.label}</td>
               <td class="align-top py-0.5 pr-2" style="width: 3%;">:</td>
-              <td class="align-top py-0.5 font-medium" style="width: 63%;">${item.value}</td>
+              <td class="align-top py-0.5 font-medium" style="width: 69%;">${item.value}</td>
             </tr>
           `;
         });
@@ -2213,6 +2222,7 @@ Wassalamu'alaikum Wr. Wb.`
         // Judul Surat di tengah (misal: SURAT KETERANGAN AKTIF SEKOLAH)
         if (idx === 0 && trimmed === trimmed.toUpperCase() && trimmed.length > 5 && !trimmed.includes(':')) {
           flushKvBuffer();
+          pastBodyStart = true;
           html += `<div class="text-center mt-2 mb-4">
             <p class="font-bold underline uppercase tracking-wide text-[1.08em]">${trimmed}</p>`;
           return;
@@ -2223,19 +2233,44 @@ Wassalamu'alaikum Wr. Wb.`
           return;
         }
 
+        // Lewati Nomor / Lampiran / Hal di awal isi surat jika header meta surat sudah ditampilkan
+        if (stripTopMeta && !pastBodyStart && /^(Nomor|No\.?|Lampiran|Perihal|Hal)\s*:/i.test(trimmed)) {
+          return;
+        }
+
+        if (trimmed !== '') {
+          pastBodyStart = true;
+        }
+
         // Deteksi format "Kunci : Nilai" (maksimal label 35 karakter)
         const colonIdx = trimmed.indexOf(':');
-        if (colonIdx > 0 && colonIdx < 36 && !trimmed.startsWith('http') && !trimmed.endsWith(':')) {
-          const label = trimmed.substring(0, colonIdx).trim();
-          const value = trimmed.substring(colonIdx + 1).trim();
-          kvBuffer.push({ label, value });
+        const labelCandidate = colonIdx > 0 ? trimmed.substring(0, colonIdx).trim() : '';
+        const valueCandidate = colonIdx > 0 ? trimmed.substring(colonIdx + 1).trim() : '';
+        const isKvLine =
+          colonIdx > 0 &&
+          colonIdx < 36 &&
+          !trimmed.startsWith('http') &&
+          (valueCandidate !== '' || /^(Hari|Tanggal|Waktu|Pukul|Tempat|Acara|Lampiran|Hal|Perihal|Nomor|Nama|NIPD|NISN|NIP|Kelas|Alamat)/i.test(labelCandidate));
+
+        if (isKvLine) {
+          inAddressBlock = false;
+          kvBuffer.push({ label: labelCandidate, value: valueCandidate });
         } else {
           flushKvBuffer();
           if (trimmed === '') {
+            inAddressBlock = false;
             html += `<div class="h-2.5"></div>`;
           } else {
-            const isGreeting = trimmed.startsWith('Assalamu') || trimmed.startsWith('Wassalamu') || trimmed.startsWith('Kepada Yth') || trimmed.startsWith('Bapak/Ibu') || trimmed.startsWith('SMK Assalaam') || trimmed.startsWith('di Tempat');
+            if (/^(Kepada\s+Yth|Yth\.)/i.test(trimmed)) {
+              inAddressBlock = true;
+            }
+            const isGreeting =
+              inAddressBlock ||
+              /^(Assalamu|Wassalamu|Dengan\s+hormat|Salam|Bapak\/Ibu|SMK\s+Assalaam|di\s+tempat|di\s+Bandung)/i.test(trimmed);
             html += `<p class="${isGreeting ? 'text-left' : 'text-justify indent-8'} mb-1.5">${trimmed}</p>`;
+            if (/^di\s+tempat/i.test(trimmed)) {
+              inAddressBlock = false;
+            }
           }
         }
       });
@@ -2256,10 +2291,12 @@ Wassalamu'alaikum Wr. Wb.`
       const fontSize = document.getElementById('range-font-size').value;
       const lineHeight = document.getElementById('range-line-height').value;
       const marginV = document.getElementById('range-margin-v').value;
+      const marginH = document.getElementById('range-margin-h').value;
 
       document.getElementById('val-font-size').textContent = `${fontSize}pt`;
       document.getElementById('val-line-height').textContent = lineHeight;
       document.getElementById('val-margin-v').textContent = `${marginV}mm`;
+      document.getElementById('val-margin-h').textContent = `${marginH}mm`;
 
       const nomorSurat = document.getElementById('input-nomor-surat').value;
       const tglISO = document.getElementById('input-tanggal-surat').value;
@@ -2330,7 +2367,7 @@ Wassalamu'alaikum Wr. Wb.`
 
       const paperClass = appState.previewPaper === 'F4' ? 'paper-f4' : 'paper-a4';
       const fontClass = appState.previewFont === 'times' ? 'font-times' : 'font-arial';
-      const inlineSheetStyle = `padding: ${marginV}mm 15mm; font-size: ${fontSize}pt; line-height: ${lineHeight};`;
+      const inlineSheetStyle = `padding: ${marginV}mm ${marginH}mm; font-size: ${fontSize}pt; line-height: ${lineHeight};`;
 
       // Cek apakah surat diawali judul tengah (seperti Surat Keterangan) atau pakai header Nomor/Lampiran/Perihal
       const hasCenteredHeader = resolvedBody.trim().startsWith('SURAT ');
@@ -2366,7 +2403,7 @@ Wassalamu'alaikum Wr. Wb.`
           ${buildKopSuratHTML()}
           ${letterMetaHeaderHTML}
           <div class="letter-body">
-            ${formatBodyTextToHTML(resolvedBody)}
+            ${formatBodyTextToHTML(resolvedBody, !hasCenteredHeader)}
           </div>
           ${buildSignatureBlockHTML(formattedDate)}
         </div>
