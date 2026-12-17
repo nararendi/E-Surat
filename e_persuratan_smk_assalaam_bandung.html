@@ -289,24 +289,6 @@
             <span>Buat Surat</span>
           </button>
 
-          <button onclick="switchTab('template-surat')" data-tab="template-surat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
-            <i data-lucide="layout-template" class="w-4 h-4 shrink-0"></i>
-            <span>Template Surat</span>
-            <span id="badge-template-count" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200">3</span>
-          </button>
-
-          <button onclick="switchTab('master-siswa')" data-tab="master-siswa" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
-            <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-            <span>Data Master Siswa</span>
-            <span id="badge-siswa-count" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200">0</span>
-          </button>
-
-          <button onclick="switchTab('master-gukar')" data-tab="master-gukar" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
-            <i data-lucide="briefcase" class="w-4 h-4 shrink-0"></i>
-            <span>Data Master Gukar</span>
-            <span id="badge-gukar-count" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200">0</span>
-          </button>
-
           <button onclick="switchTab('arsip-surat')" data-tab="arsip-surat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white">
             <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
             <span>Arsip Surat Keluar</span>
@@ -533,6 +515,12 @@
       <!-- TAB 2: KELOLA TEMPLATE SURAT                              -->
       <!-- ========================================================= -->
       <section id="tab-template-surat" class="tab-section hidden flex-1 p-5 sm:p-8 max-w-6xl w-full mx-auto">
+        <div class="mb-4">
+          <button type="button" onclick="switchTab('setting-app')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Setting App</span>
+          </button>
+        </div>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-xl font-bold text-slate-900">Kelola Template Surat</h2>
@@ -598,6 +586,12 @@
       <!-- TAB 3: DATA MASTER SISWA                                  -->
       <!-- ========================================================= -->
       <section id="tab-master-siswa" class="tab-section hidden flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto">
+        <div class="mb-4">
+          <button type="button" onclick="switchTab('setting-app')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Setting App</span>
+          </button>
+        </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-xl font-bold text-slate-900">Data Master Siswa</h2>
@@ -658,6 +652,12 @@
       <!-- TAB 3B: DATA MASTER GUKAR (GURU & KARYAWAN)               -->
       <!-- ========================================================= -->
       <section id="tab-master-gukar" class="tab-section hidden flex-1 p-5 sm:p-8 max-w-7xl w-full mx-auto">
+        <div class="mb-4">
+          <button type="button" onclick="switchTab('setting-app')" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Kembali ke Setting App</span>
+          </button>
+        </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div>
             <h2 class="text-xl font-bold text-slate-900">Data Master Gukar (Guru & Karyawan)</h2>
@@ -940,7 +940,43 @@
       <section id="tab-setting-app" class="tab-section hidden flex-1 p-5 sm:p-8 max-w-5xl w-full mx-auto space-y-6">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Setting Aplikasi</h2>
-          <p class="text-sm text-slate-500">Kelola nomor urut surat otomatis dan akun pengguna aplikasi</p>
+          <p class="text-sm text-slate-500">Kelola template surat, data master, nomor urut surat, dan akun pengguna aplikasi</p>
+        </div>
+
+        <!-- 0. Master Data & Template Surat -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button type="button" onclick="switchTab('template-surat')" class="text-left bg-white hover:bg-emerald-50/50 rounded-2xl border border-slate-200 hover:border-emerald-400 p-5 shadow-2xs transition cursor-pointer group">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
+                <i data-lucide="layout-template" class="w-5 h-5"></i>
+              </div>
+              <span id="badge-template-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">0</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-emerald-800">Template Surat</h3>
+            <p class="text-xs text-slate-500 mt-1">Kelola & upload format surat Word (.docx)</p>
+          </button>
+
+          <button type="button" onclick="switchTab('master-siswa')" class="text-left bg-white hover:bg-blue-50/50 rounded-2xl border border-slate-200 hover:border-blue-400 p-5 shadow-2xs transition cursor-pointer group">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+              <span id="badge-siswa-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">0</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-blue-800">Data Master Siswa</h3>
+            <p class="text-xs text-slate-500 mt-1">Database siswa & impor template Excel</p>
+          </button>
+
+          <button type="button" onclick="switchTab('master-gukar')" class="text-left bg-white hover:bg-teal-50/50 rounded-2xl border border-slate-200 hover:border-teal-400 p-5 shadow-2xs transition cursor-pointer group">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
+                <i data-lucide="briefcase" class="w-5 h-5"></i>
+              </div>
+              <span id="badge-gukar-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">0</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-teal-800">Data Master Gukar</h3>
+            <p class="text-xs text-slate-500 mt-1">Database guru & karyawan + impor Excel</p>
+          </button>
         </div>
 
         <!-- 1. Pengaturan & Reset Nomor Urut Surat -->
@@ -2024,8 +2060,12 @@ Wassalamu'alaikum Wr. Wb.`
       const target = document.getElementById(`tab-${tabId}`);
       if (target) target.classList.remove('hidden');
 
+      const activeNavTab = ['template-surat', 'master-siswa', 'master-gukar'].includes(tabId)
+        ? 'setting-app'
+        : tabId;
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        if (btn.dataset.tab === tabId) {
+        if (btn.dataset.tab === activeNavTab) {
           btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-emerald-700/90 text-white shadow-sm';
         } else {
           btn.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-emerald-100/80 hover:bg-emerald-800/50 hover:text-white';
