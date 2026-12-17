@@ -1972,6 +1972,24 @@ Wassalamu'alaikum Wr. Wb.`
       return /(^|_)(TANGGAL|TGL)(_|$)/.test(key);
     }
 
+    function formatNISN(val) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-') return '-';
+      if (/^\d+$/.test(s) && s.length > 0 && s.length < 10) {
+        return s.padStart(10, '0');
+      }
+      return s;
+    }
+
+    function formatNoHP(val) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-') return '-';
+      if (/^8\d{7,13}$/.test(s)) {
+        return '0' + s;
+      }
+      return s;
+    }
+
     function formatEYD(str, isKelas = false) {
       const text = String(str || '').trim();
       if (!text || text === '-') return text || '-';
@@ -3032,9 +3050,9 @@ Wassalamu'alaikum Wr. Wb.`
         const studentMap = st ? {
           NAMA_SISWA: (st.nama || '').toUpperCase(),
           NAMA_LENGKAP: (st.nama || '').toUpperCase(),
-          NIPD: st.nipd,
-          NIS: st.nipd,
-          NISN: st.nisn,
+          NIPD: String(st.nipd || '-'),
+          NIS: String(st.nipd || '-'),
+          NISN: formatNISN(st.nisn),
           KELAS: formatEYD(st.kelas, true),
           KOMPETENSI_KEAHLIAN: formatEYD(st.kelas, true),
           TTL: formattedTTL,
@@ -3075,7 +3093,7 @@ Wassalamu'alaikum Wr. Wb.`
           JABATAN_GUKAR: formatEYD(gk.jabatan),
           STATUS_GUKAR: gk.status,
           TTL_GUKAR: formatEYD(gk.ttl || '-'),
-          HP_GUKAR: gk.telepon || '-',
+          HP_GUKAR: formatNoHP(gk.telepon || '-'),
           ALAMAT_GUKAR: formatEYD(gk.alamat || '-')
         } : {
           NAMA_GUKAR: '[Pilih Guru/Karyawan]',
@@ -3767,12 +3785,13 @@ Wassalamu'alaikum Wr. Wb.`
         const tempatEYD = formatEYD(parts.tempat);
         const tglFormatted = formatTanggalLahirEYD(parts.tglLahir);
         const alamatEYD = formatEYD(s.alamat);
+        const nisnFormatted = formatNISN(s.nisn);
         return `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
           <td class="py-3 px-4 font-mono text-xs">
-            <span class="font-semibold text-slate-800">${s.nipd}</span><br/>
-            <span class="text-slate-400">${s.nisn}</span>
+            <span class="font-semibold text-slate-800">${s.nipd || '-'}</span><br/>
+            <span class="text-slate-400">${nisnFormatted}</span>
           </td>
           <td class="py-3 px-4 font-semibold text-slate-900">${namaUpper}</td>
           <td class="py-3 px-4 text-center">
@@ -3821,8 +3840,8 @@ Wassalamu'alaikum Wr. Wb.`
         const parts = splitStudentTTL(s);
         document.getElementById('siswa-modal-title').textContent = 'Edit Data Siswa';
         document.getElementById('sw-id').value = s.id;
-        document.getElementById('sw-nipd').value = s.nipd;
-        document.getElementById('sw-nisn').value = s.nisn;
+        document.getElementById('sw-nipd').value = String(s.nipd || '');
+        document.getElementById('sw-nisn').value = formatNISN(s.nisn);
         document.getElementById('sw-nama').value = s.nama;
         document.getElementById('sw-jk').value = s.jk;
         document.getElementById('sw-kelas').value = s.kelas;
@@ -3858,7 +3877,7 @@ Wassalamu'alaikum Wr. Wb.`
       const data = {
         id: id || 'sw-' + Date.now(),
         nipd: document.getElementById('sw-nipd').value.trim(),
-        nisn: document.getElementById('sw-nisn').value.trim(),
+        nisn: formatNISN(document.getElementById('sw-nisn').value.trim()),
         nama: document.getElementById('sw-nama').value.trim().toUpperCase(),
         jk: document.getElementById('sw-jk').value,
         kelas: formatEYD(document.getElementById('sw-kelas').value.trim(), true),
@@ -3911,8 +3930,10 @@ Wassalamu'alaikum Wr. Wb.`
         ['242510001', '0081234567', 'Contoh Nama Siswa', 'L', 'XII RPL 1', 'Bandung', '14 Mei 2008', 'Jl. Situtarate Kab. Bandung']
       ];
       const ws = XLSX.utils.aoa_to_sheet(rows);
+      if (ws['A2']) { ws['A2'].t = 's'; ws['A2'].z = '@'; }
+      if (ws['B2']) { ws['B2'].t = 's'; ws['B2'].z = '@'; }
       ws['!cols'] = [
-        { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 6 },
+        { wch: 14, z: '@' }, { wch: 14, z: '@' }, { wch: 28 }, { wch: 6 },
         { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 36 }
       ];
       const wb = XLSX.utils.book_new();
@@ -3937,7 +3958,7 @@ Wassalamu'alaikum Wr. Wb.`
         appState.students.unshift({
           id: 'sw-' + Date.now() + '-' + idx,
           nipd: clean[0] || '-',
-          nisn: clean[1] || '-',
+          nisn: formatNISN(clean[1] || '-'),
           nama: clean[2].toUpperCase(),
           jk: (clean[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
           kelas: formatEYD(clean[4] || 'X Umum', true),

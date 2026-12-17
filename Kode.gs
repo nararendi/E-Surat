@@ -272,7 +272,14 @@ function writeSheetObjects_(sheet, items) {
   if (!items || items.length === 0) return;
 
   const rows = items.map(item => headers.map(h => serializeCell_(item[h])));
-  sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  const range = sheet.getRange(2, 1, rows.length, headers.length);
+  const textHeaders = new Set(['nipd', 'nisn', 'nip', 'telepon', 'username', 'password', 'nomorSurat']);
+  headers.forEach((h, colIdx) => {
+    if (textHeaders.has(h)) {
+      sheet.getRange(2, colIdx + 1, rows.length, 1).setNumberFormat('@');
+    }
+  });
+  range.setValues(rows);
 }
 
 function serializeCell_(val) {
