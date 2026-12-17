@@ -16,13 +16,19 @@ const SHEET_NAMES = {
   TEMPLATES: 'Templates',
   STUDENTS: 'Siswa',
   GUKAR: 'Gukar',
-  ARCHIVE: 'Arsip'
+  ARCHIVE: 'Arsip',
+  USERS: 'Users'
 };
 
 /**
- * Entrypoint Web App Google Apps Script
+ * Entrypoint GET: JSON API (?action=getAllData) atau Web App HTML
  */
-function doGet() {
+function doGet(e) {
+  const action = e && e.parameter ? e.parameter.action : '';
+  if (action === 'getAllData') {
+    return jsonOutput_(getAllData());
+  }
+
   const htmlFileName = 'e_persuratan_smk_assalaam_bandung';
   let output;
   try {
@@ -35,6 +41,37 @@ function doGet() {
     .setTitle('E-Persuratan Sekolah — SMK Assalaam Bandung')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * Entrypoint POST: Menerima JSON (text/plain) dari aplikasi web (Vercel / lokal)
+ */
+function doPost(e) {
+  try {
+    const raw = e && e.postData ? e.postData.contents : '{}';
+    const body = JSON.parse(raw);
+    const action = body.action || 'saveAllData';
+
+    if (action === 'saveAllData') {
+      return jsonOutput_(saveAllData(body.payload || body));
+    }
+    if (action === 'appendArchiveAndUpdateSeq') {
+      return jsonOutput_(appendArchiveAndUpdateSeq(body.archiveEntry, body.nextSeq));
+    }
+    if (action === 'getAllData') {
+      return jsonOutput_(getAllData());
+    }
+
+    return jsonOutput_({ ok: false, error: 'Action tidak dikenal: ' + action });
+  } catch (err) {
+    return jsonOutput_({ ok: false, error: String(err) });
+  }
+}
+
+function jsonOutput_(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 /**
@@ -59,6 +96,9 @@ function setupSheets() {
     'multiStudentNotes', 'selectedSingleGukarId', 'selectedMultiGukarIds',
     'multiGukarNotes', 'fieldValues', 'createdAt'
   ]);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.USERS, [
+    'id', 'username', 'password', 'nama', 'role'
+  ]);
 
   return { ok: true, message: 'Semua sheet berhasil diinisialisasi.' };
 }
@@ -78,7 +118,8 @@ function getAllData() {
     archive: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), [
       'selectedMultiStudentIds', 'multiStudentNotes',
       'selectedMultiGukarIds', 'multiGukarNotes', 'fieldValues'
-    ])
+    ]),
+    users: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.USERS))
   };
 }
 
@@ -106,6 +147,9 @@ function saveAllData(payload) {
     }
     if (Array.isArray(payload.archive)) {
       writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), payload.archive);
+    }
+    if (Array.isArray(payload.users)) {
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.USERS), payload.users);
     }
 
     return { ok: true, savedAt: new Date().toISOString() };
