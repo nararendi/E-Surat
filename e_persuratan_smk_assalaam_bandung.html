@@ -14,6 +14,8 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Mammoth.js (Parse Word .docx di browser) -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <!-- SheetJS (Export & Import Excel .xlsx/.xls/.csv di browser) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -547,9 +549,13 @@
             <p class="text-sm text-slate-500">Database siswa untuk pengisian surat otomatis & lampiran peserta kegiatan</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="downloadTemplateSiswaExcel()" class="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download Template</span>
+            </button>
             <button onclick="openImportSiswaModal()" class="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-              <span>Import / Paste Excel</span>
+              <span>Impor Excel</span>
             </button>
             <button onclick="openSiswaModal()" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -580,8 +586,9 @@
                   <th class="py-3.5 px-4">Nama Lengkap</th>
                   <th class="py-3.5 px-4 text-center">L/P</th>
                   <th class="py-3.5 px-4">Kelas</th>
-                  <th class="py-3.5 px-4">Tempat, Tgl Lahir</th>
-                  <th class="py-3.5 px-4">Nama Orang Tua</th>
+                  <th class="py-3.5 px-4">Tempat</th>
+                  <th class="py-3.5 px-4">Tanggal Lahir</th>
+                  <th class="py-3.5 px-4">Alamat</th>
                   <th class="py-3.5 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -1101,14 +1108,20 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat, Tanggal Lahir</label>
-          <input type="text" id="sw-ttl" required placeholder="Bandung, 14 Mei 2008" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
+            <input type="text" id="sw-tempat" required placeholder="Bandung" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
+            <input type="text" id="sw-tgl-lahir" required placeholder="14 Mei 2008" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Orang Tua / Wali</label>
-          <input type="text" id="sw-ortu" required placeholder="Dedi Supriadi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Orang Tua / Wali (Opsional)</label>
+          <input type="text" id="sw-ortu" placeholder="Dedi Supriadi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 outline-none" />
         </div>
 
         <div>
@@ -1130,20 +1143,39 @@
   <div id="import-siswa-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
-        <h3 class="text-lg font-bold text-slate-900">Import Cepat dari Excel / Dapodik</h3>
+        <h3 class="text-lg font-bold text-slate-900">Impor Data Siswa dari Excel</h3>
         <button onclick="closeImportSiswaModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <p class="text-xs text-slate-600 mb-3 leading-relaxed">
-        Salin (Copy) baris data siswa dari Microsoft Excel atau Google Sheets dengan urutan kolom:<br/>
-        <span class="font-mono font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded inline-block mt-1">
-          NIPD [Tab] NISN [Tab] Nama Lengkap [Tab] L/P [Tab] Kelas [Tab] Tempat Tgl Lahir [Tab] Nama Ortu [Tab] Alamat
+      <!-- Upload File Excel (.xlsx / .xls / .csv) -->
+      <div class="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-emerald-950">
+          <p class="font-bold">Upload File Excel (.xlsx / .xls / .csv)</p>
+          <p class="text-[11px] text-emerald-800 mt-0.5">Gunakan template Excel agar urutan kolom sesuai otomatis.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="downloadTemplateSiswaExcel()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-xl transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Template</span>
+          </button>
+          <label class="cursor-pointer inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Pilih File Excel</span>
+            <input type="file" id="input-import-siswa-excel" accept=".xlsx,.xls,.csv" onchange="handleImportSiswaExcelFile(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-2 leading-relaxed">
+        Atau salin (Copy & Paste) langsung baris data dari Excel dengan urutan kolom:<br/>
+        <span class="font-mono font-semibold text-blue-800 bg-blue-50 px-2 py-0.5 rounded inline-block mt-1">
+          NIPD [Tab] NISN [Tab] Nama Lengkap [Tab] L/P [Tab] Kelas [Tab] Tempat [Tab] Tanggal Lahir [Tab] Alamat
         </span>
       </p>
 
-      <textarea id="import-paste-area" rows="8" placeholder="242510099	0089988776	Gilang Ramadhan	L	XII TKR 1	Bandung, 10 Oktober 2007	Asep Sunandar	Kp. Sekeawi RT 02 RW 05 Kab. Bandung" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:border-blue-600 outline-none"></textarea>
+      <textarea id="import-paste-area" rows="6" placeholder="242510099	0089988776	Gilang Ramadhan	L	XII TKR 1	Bandung	10 Oktober 2007	Kp. Sekeawi RT 02 RW 05 Kab. Bandung" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:border-blue-600 outline-none"></textarea>
 
       <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-200">
         <button type="button" onclick="closeImportSiswaModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
@@ -3183,11 +3215,13 @@ Wassalamu'alaikum Wr. Wb.`
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">Tidak ada data siswa yang ditemukan.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 text-sm">Tidak ada data siswa yang ditemukan.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((s, idx) => `
+      tbody.innerHTML = filtered.map((s, idx) => {
+        const parts = splitStudentTTL(s);
+        return `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
           <td class="py-3 px-4 font-mono text-xs">
@@ -3198,11 +3232,12 @@ Wassalamu'alaikum Wr. Wb.`
           <td class="py-3 px-4 text-center">
             <span class="inline-block w-6 h-6 leading-6 rounded-full text-xs font-bold ${s.jk === 'L' ? 'bg-blue-100 text-blue-800' : 'bg-pink-100 text-pink-800'}">${s.jk}</span>
           </td>
-          <td class="py-3 px-4">
+          <td class="py-3 px-4 whitespace-nowrap">
             <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">${s.kelas}</span>
           </td>
-          <td class="py-3 px-4 text-xs text-slate-600">${s.ttl}</td>
-          <td class="py-3 px-4 text-xs text-slate-600">${s.ortu}</td>
+          <td class="py-3 px-4 text-xs text-slate-700">${parts.tempat || '-'}</td>
+          <td class="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">${parts.tglLahir || '-'}</td>
+          <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate" title="${(s.alamat || '').replace(/"/g, '&quot;')}">${s.alamat || '-'}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <button onclick="openSiswaModal('${s.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
               <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -3212,8 +3247,24 @@ Wassalamu'alaikum Wr. Wb.`
             </button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
       lucide.createIcons();
+    }
+
+    function splitStudentTTL(s) {
+      if (s.tempatLahir || s.tglLahir) {
+        return { tempat: s.tempatLahir || '', tglLahir: s.tglLahir || '' };
+      }
+      const raw = (s.ttl || '').trim();
+      const commaIdx = raw.indexOf(',');
+      if (commaIdx !== -1) {
+        return {
+          tempat: raw.substring(0, commaIdx).trim(),
+          tglLahir: raw.substring(commaIdx + 1).trim()
+        };
+      }
+      return { tempat: raw, tglLahir: '' };
     }
 
     function openSiswaModal(id = '') {
@@ -3221,6 +3272,7 @@ Wassalamu'alaikum Wr. Wb.`
       if (id) {
         const s = appState.students.find(item => item.id === id);
         if (!s) return;
+        const parts = splitStudentTTL(s);
         document.getElementById('siswa-modal-title').textContent = 'Edit Data Siswa';
         document.getElementById('sw-id').value = s.id;
         document.getElementById('sw-nipd').value = s.nipd;
@@ -3228,9 +3280,10 @@ Wassalamu'alaikum Wr. Wb.`
         document.getElementById('sw-nama').value = s.nama;
         document.getElementById('sw-jk').value = s.jk;
         document.getElementById('sw-kelas').value = s.kelas;
-        document.getElementById('sw-ttl').value = s.ttl;
-        document.getElementById('sw-ortu').value = s.ortu;
-        document.getElementById('sw-alamat').value = s.alamat;
+        document.getElementById('sw-tempat').value = parts.tempat;
+        document.getElementById('sw-tgl-lahir').value = parts.tglLahir;
+        document.getElementById('sw-ortu').value = s.ortu || '';
+        document.getElementById('sw-alamat').value = s.alamat || '';
       } else {
         document.getElementById('siswa-modal-title').textContent = 'Tambah Data Siswa';
         document.getElementById('sw-id').value = '';
@@ -3239,7 +3292,8 @@ Wassalamu'alaikum Wr. Wb.`
         document.getElementById('sw-nama').value = '';
         document.getElementById('sw-jk').value = 'L';
         document.getElementById('sw-kelas').value = '';
-        document.getElementById('sw-ttl').value = '';
+        document.getElementById('sw-tempat').value = '';
+        document.getElementById('sw-tgl-lahir').value = '';
         document.getElementById('sw-ortu').value = '';
         document.getElementById('sw-alamat').value = '';
       }
@@ -3253,6 +3307,8 @@ Wassalamu'alaikum Wr. Wb.`
     function saveSiswaForm(e) {
       e.preventDefault();
       const id = document.getElementById('sw-id').value;
+      const tempatLahir = document.getElementById('sw-tempat').value.trim();
+      const tglLahir = document.getElementById('sw-tgl-lahir').value.trim();
       const data = {
         id: id || 'sw-' + Date.now(),
         nipd: document.getElementById('sw-nipd').value.trim(),
@@ -3260,8 +3316,10 @@ Wassalamu'alaikum Wr. Wb.`
         nama: document.getElementById('sw-nama').value.trim(),
         jk: document.getElementById('sw-jk').value,
         kelas: document.getElementById('sw-kelas').value.trim().toUpperCase(),
-        ttl: document.getElementById('sw-ttl').value.trim(),
-        ortu: document.getElementById('sw-ortu').value.trim(),
+        tempatLahir,
+        tglLahir,
+        ttl: [tempatLahir, tglLahir].filter(Boolean).join(', '),
+        ortu: document.getElementById('sw-ortu').value.trim() || '-',
         alamat: document.getElementById('sw-alamat').value.trim()
       };
 
@@ -3297,37 +3355,96 @@ Wassalamu'alaikum Wr. Wb.`
       document.getElementById('import-siswa-modal').classList.add('hidden');
     }
 
+    function downloadTemplateSiswaExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error');
+        return;
+      }
+      const rows = [
+        ['NIPD', 'NISN', 'NAMA LENGKAP', 'L/P', 'KELAS', 'TEMPAT LAHIR', 'TANGGAL LAHIR', 'ALAMAT'],
+        ['242510001', '0081234567', 'Contoh Nama Siswa', 'L', 'XII RPL 1', 'Bandung', '14 Mei 2008', 'Jl. Situtarate Kab. Bandung']
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 6 },
+        { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 36 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
+      XLSX.writeFile(wb, 'Template_Data_Siswa_SMK_Assalaam.xlsx');
+      showToast('Template Excel siswa berhasil diunduh!');
+    }
+
+    function insertImportedStudentRows(rows) {
+      let addedCount = 0;
+      rows.forEach((cols, idx) => {
+        const clean = cols.map(c => String(c ?? '').trim());
+        if (clean.length < 3 || !clean[2]) return;
+        if (idx === 0 && (clean[0].toLowerCase().includes('nipd') || clean[2].toLowerCase().includes('nama'))) {
+          return;
+        }
+        const tempatLahir = clean[5] || '-';
+        const tglLahir = clean[6] || '-';
+        const alamat = clean.length >= 9 ? (clean[8] || '-') : (clean[7] || '-');
+        const ortu = clean.length >= 9 ? (clean[7] || '-') : '-';
+
+        appState.students.unshift({
+          id: 'sw-' + Date.now() + '-' + idx,
+          nipd: clean[0] || '-',
+          nisn: clean[1] || '-',
+          nama: clean[2],
+          jk: (clean[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
+          kelas: (clean[4] || 'X UMUM').toUpperCase(),
+          tempatLahir,
+          tglLahir,
+          ttl: [tempatLahir, tglLahir].filter(v => v && v !== '-').join(', ') || '-',
+          ortu,
+          alamat
+        });
+        addedCount++;
+      });
+      return addedCount;
+    }
+
+    async function handleImportSiswaExcelFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error');
+        event.target.value = '';
+        return;
+      }
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false, defval: '' });
+        const addedCount = insertImportedStudentRows(rows);
+        if (addedCount > 0) {
+          persistState();
+          closeImportSiswaModal();
+          renderMasterSiswaTable();
+          showToast(`Berhasil mengimpor ${addedCount} data siswa dari file Excel!`);
+        } else {
+          showToast('Tidak ada baris siswa yang valid di file Excel tersebut.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file Excel. Pastikan format .xlsx, .xls, atau .csv valid.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
     function processImportSiswa() {
       const raw = document.getElementById('import-paste-area').value.trim();
       if (!raw) {
-        showToast('Tempelkan data dari Excel terlebih dahulu.', 'error');
+        showToast('Pilih file Excel atau tempelkan data terlebih dahulu.', 'error');
         return;
       }
 
-      const lines = raw.split('\n');
-      let addedCount = 0;
-
-      lines.forEach((line, idx) => {
-        const cols = line.split('\t').map(c => c.trim());
-        if (cols.length >= 3 && cols[2]) {
-          // Lewati header jika baris pertama berisi kata "NIPD" atau "Nama"
-          if (idx === 0 && (cols[0].toLowerCase().includes('nipd') || cols[2].toLowerCase().includes('nama'))) {
-            return;
-          }
-          appState.students.unshift({
-            id: 'sw-' + Date.now() + '-' + idx,
-            nipd: cols[0] || '-',
-            nisn: cols[1] || '-',
-            nama: cols[2],
-            jk: (cols[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
-            kelas: (cols[4] || 'X UMUM').toUpperCase(),
-            ttl: cols[5] || 'Bandung, -',
-            ortu: cols[6] || '-',
-            alamat: cols[7] || '-'
-          });
-          addedCount++;
-        }
-      });
+      const rows = raw.split('\n').map(line => line.split('\t'));
+      const addedCount = insertImportedStudentRows(rows);
 
       if (addedCount > 0) {
         persistState();
