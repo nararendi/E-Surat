@@ -1619,7 +1619,11 @@ Wassalamu'alaikum Wr. Wb.`
       return defaults[key] || '';
     }
 
-    const STUDENT_AUTO_KEYS = ['NAMA_SISWA', 'NIPD', 'NISN', 'KELAS', 'TTL', 'NAMA_ORTU', 'ALAMAT'];
+    const STUDENT_AUTO_KEYS = [
+      'NAMA_SISWA', 'NAMA_LENGKAP', 'NIPD', 'NIS', 'NISN', 'KELAS',
+      'KOMPETENSI_KEAHLIAN', 'TTL', 'TEMPAT_TANGGAL_LAHIR', 'JENIS_KELAMIN',
+      'JK', 'NAMA_ORTU', 'NAMA_ORANG_TUA', 'ALAMAT'
+    ];
     const GUKAR_AUTO_KEYS = ['NAMA_GUKAR', 'NIP_GUKAR', 'JABATAN_GUKAR', 'STATUS_GUKAR', 'TTL_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'];
     const SYSTEM_AUTO_KEYS = ['NOMOR_SURAT'];
 
@@ -2283,22 +2287,23 @@ Wassalamu'alaikum Wr. Wb.`
     }
 
     function formatBodyTextToHTML(rawText, stripTopMeta = false) {
-      // Pisahkan per baris, deteksi baris "Label : Value" agar rapi dengan tabel alignment
-      const lines = rawText.split('\n');
+      // Pisahkan per baris, format layaknya penata letak surat resmi Indonesia
+      const lines = rawText.replace(/\r\n/g, '\n').split('\n');
       let html = '';
       let kvBuffer = [];
       let inAddressBlock = false;
       let pastBodyStart = false;
+      let skipNextIdx = -1;
 
       const flushKvBuffer = () => {
         if (kvBuffer.length === 0) return;
-        html += `<table class="my-2.5" style="width: calc(100% - 1.5rem); margin-left: 1.5rem; border-collapse: collapse;">`;
+        html += `<table class="my-2.5 text-left" style="width: calc(100% - 1.5rem); margin-left: 1.5rem; border-collapse: collapse;">`;
         kvBuffer.forEach(item => {
           html += `
             <tr>
-              <td class="align-top py-0.5 pr-2" style="width: 28%;">${item.label}</td>
-              <td class="align-top py-0.5 pr-2" style="width: 3%;">:</td>
-              <td class="align-top py-0.5 font-medium" style="width: 69%;">${item.value}</td>
+              <td class="align-top text-left py-0.5 pr-2" style="width: 30%;">${item.label}</td>
+              <td class="align-top text-center py-0.5 pr-2" style="width: 14px;">:</td>
+              <td class="align-top text-left py-0.5" style="width: auto;">${item.value}</td>
             </tr>
           `;
         });
@@ -2306,22 +2311,42 @@ Wassalamu'alaikum Wr. Wb.`
         kvBuffer = [];
       };
 
-      lines.forEach((line, idx) => {
-        const trimmed = line.trim();
+      // Deteksi judul tengah di awal surat (misal: SURAT KETERANGAN PINDAH SEKOLAH)
+      let firstNonEmptyIdx = lines.findIndex(l => l.trim() !== '');
+      if (firstNonEmptyIdx !== -1) {
+        const firstLine = lines[firstNonEmptyIdx].trim();
+        const isCenteredTitle =
+          firstLine === firstLine.toUpperCase() &&
+          firstLine.length > 5 &&
+          !firstLine.includes(':') &&
+          !/^(KEPADA|YTH|ASSALAMU|DENGAN)/i.test(firstLine);
 
-        // Judul Surat di tengah (misal: SURAT KETERANGAN AKTIF SEKOLAH)
-        if (idx === 0 && trimmed === trimmed.toUpperCase() && trimmed.length > 5 && !trimmed.includes(':')) {
-          flushKvBuffer();
+        if (isCenteredTitle) {
+          let nomorLineHTML = '';
+          for (let j = firstNonEmptyIdx + 1; j < lines.length; j++) {
+            const nextTrim = lines[j].trim();
+            if (!nextTrim) continue;
+            if (/^(Nomor|No\.?)\s*:/i.test(nextTrim)) {
+              const nomorVal = nextTrim.split(':').slice(1).join(':').trim();
+              nomorLineHTML = `<p class="text-center mt-0.5">Nomor : ${nomorVal}</p>`;
+              skipNextIdx = j;
+            }
+            break;
+          }
+          html += `
+            <div class="text-center mt-1 mb-5">
+              <p class="font-bold underline uppercase tracking-wide text-[1.08em]">${firstLine}</p>
+              ${nomorLineHTML}
+            </div>
+          `;
+          skipNextIdx = Math.max(skipNextIdx, firstNonEmptyIdx);
           pastBodyStart = true;
-          html += `<div class="text-center mt-2 mb-4">
-            <p class="font-bold underline uppercase tracking-wide text-[1.08em]">${trimmed}</p>`;
-          return;
         }
-        // Baris Nomor tepat setelah judul tengah
-        if (idx === 1 && trimmed.startsWith('Nomor')) {
-          html += `<p class="text-center -mt-3 mb-4">${trimmed}</p></div>`;
-          return;
-        }
+      }
+
+      lines.forEach((line, idx) => {
+        if (idx <= skipNextIdx) return;
+        const trimmed = line.trim();
 
         // Lewati Nomor / Lampiran / Hal di awal isi surat jika header meta surat sudah ditampilkan
         if (stripTopMeta && !pastBodyStart && /^(Nomor|No\.?|Lampiran|Perihal|Hal)\s*:/i.test(trimmed)) {
@@ -2340,7 +2365,7 @@ Wassalamu'alaikum Wr. Wb.`
           colonIdx > 0 &&
           colonIdx < 36 &&
           !trimmed.startsWith('http') &&
-          (valueCandidate !== '' || /^(Hari|Tanggal|Waktu|Pukul|Tempat|Acara|Lampiran|Hal|Perihal|Nomor|Nama|NIPD|NISN|NIP|Kelas|Alamat)/i.test(labelCandidate));
+          (valueCandidate !== '' || /^(Hari|Tanggal|Waktu|Pukul|Tempat|Acara|Lampiran|Hal|Perihal|Nomor|No\.?|Nama|NIPD|NISN|NIP|Kelas|Jenis\s+Kelamin|Alamat)/i.test(labelCandidate));
 
         if (isKvLine) {
           inAddressBlock = false;
@@ -2349,14 +2374,17 @@ Wassalamu'alaikum Wr. Wb.`
           flushKvBuffer();
           if (trimmed === '') {
             inAddressBlock = false;
-            html += `<div class="h-2.5"></div>`;
+            html += `<div class="h-2"></div>`;
+          } else if (/^(\d+\.|[a-z]\)|-)\s+/.test(trimmed)) {
+            inAddressBlock = false;
+            html += `<p class="text-justify pl-7 -indent-4 mb-1">${trimmed}</p>`;
           } else {
             if (/^(Kepada\s+Yth|Yth\.)/i.test(trimmed)) {
               inAddressBlock = true;
             }
             const isGreeting =
               inAddressBlock ||
-              /^(Assalamu|Wassalamu|Dengan\s+hormat|Salam|Bapak\/Ibu|SMK\s+Assalaam|di\s+tempat|di\s+Bandung)/i.test(trimmed);
+              /^(Assalamu|Wassalamu|Dengan\s+hormat|Salam|Bapak\/Ibu|SMK\s+Assalaam|di\s+tempat|di\s+Bandung|Mengetahui)/i.test(trimmed);
             html += `<p class="${isGreeting ? 'text-left' : 'text-justify indent-8'} mb-1.5">${trimmed}</p>`;
             if (/^di\s+tempat/i.test(trimmed)) {
               inAddressBlock = false;
@@ -2400,21 +2428,36 @@ Wassalamu'alaikum Wr. Wb.`
       // Single Student Data
       if (tpl.modeSiswa === 'single') {
         const st = appState.students.find(s => s.id === appState.selectedSingleStudentId);
+        const jkText = st ? (st.jk === 'P' ? 'Perempuan' : 'Laki-laki') : '-';
         const studentMap = st ? {
           NAMA_SISWA: st.nama,
+          NAMA_LENGKAP: st.nama,
           NIPD: st.nipd,
+          NIS: st.nipd,
           NISN: st.nisn,
           KELAS: st.kelas,
+          KOMPETENSI_KEAHLIAN: st.kelas,
           TTL: st.ttl,
+          TEMPAT_TANGGAL_LAHIR: st.ttl,
+          JENIS_KELAMIN: jkText,
+          JK: jkText,
           NAMA_ORTU: st.ortu,
+          NAMA_ORANG_TUA: st.ortu,
           ALAMAT: st.alamat
         } : {
           NAMA_SISWA: '[Pilih Siswa]',
+          NAMA_LENGKAP: '[Pilih Siswa]',
           NIPD: '-',
+          NIS: '-',
           NISN: '-',
           KELAS: '-',
+          KOMPETENSI_KEAHLIAN: '-',
           TTL: '-',
+          TEMPAT_TANGGAL_LAHIR: '-',
+          JENIS_KELAMIN: '-',
+          JK: '-',
           NAMA_ORTU: '-',
+          NAMA_ORANG_TUA: '-',
           ALAMAT: '-'
         };
 
@@ -2460,8 +2503,13 @@ Wassalamu'alaikum Wr. Wb.`
       const baseSheetStyle = `font-size: ${fontSize}pt; line-height: ${lineHeight};`;
       const inlineSheetStyle = `padding: ${Math.max(10, Number(marginV) + 6)}mm ${marginH}mm; ${baseSheetStyle}`;
 
-      // Cek apakah surat diawali judul tengah (seperti Surat Keterangan) atau pakai header Nomor/Lampiran/Perihal
-      const hasCenteredHeader = resolvedBody.trim().startsWith('SURAT ');
+      // Cek apakah surat diawali judul tengah (huruf kapital semua di baris pertama) atau pakai header Nomor/Lampiran/Perihal
+      const firstBodyLine = (resolvedBody.split('\n').find(l => l.trim() !== '') || '').trim();
+      const hasCenteredHeader =
+        firstBodyLine === firstBodyLine.toUpperCase() &&
+        firstBodyLine.length > 5 &&
+        !firstBodyLine.includes(':') &&
+        !/^(KEPADA|YTH|ASSALAMU|DENGAN)/i.test(firstBodyLine);
 
       const letterMetaHeaderHTML = hasCenteredHeader ? '' : `
         <div class="flex justify-between items-start mb-4">
