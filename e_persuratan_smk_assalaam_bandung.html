@@ -1222,9 +1222,12 @@
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-slate-700">Isi Redaksi Surat (Gunakan {{VARIABEL}} untuk isian dinamis)</label>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">Isi Redaksi / HTML Surat (Fleksibel: Teks Biasa atau HTML + Multi-Halaman)</label>
             <div class="flex flex-wrap gap-1">
+              <button type="button" onclick="insertPlaceholderToEditor('\n---HALAMAN---\n')" class="text-[10px] bg-indigo-50 hover:bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded border border-indigo-300 font-mono font-semibold">+Halaman Baru</button>
+              <button type="button" onclick="insertPlaceholderToEditor('{{KOP_SURAT}}')" class="text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-300 font-mono">+KOP_SURAT</button>
+              <button type="button" onclick="insertPlaceholderToEditor('{{TTD_KEPSEK}}')" class="text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-300 font-mono">+TTD_KEPSEK</button>
               <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_SISWA}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+NAMA_SISWA</button>
               <button type="button" onclick="insertPlaceholderToEditor('{{KELAS}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+KELAS</button>
               <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_GUKAR}}')" class="text-[10px] bg-teal-50 hover:bg-teal-100 text-teal-800 px-2 py-0.5 rounded border border-teal-300 font-mono">+NAMA_GUKAR</button>
@@ -1232,8 +1235,13 @@
               <button type="button" onclick="insertPlaceholderToEditor('{{KEPERLUAN}}')" class="text-[10px] bg-slate-100 hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono">+KEPERLUAN</button>
             </div>
           </div>
-          <textarea id="tpl-body" rows="9" required class="w-full rounded-xl border border-slate-300 p-3.5 text-sm font-mono leading-relaxed focus:border-emerald-600 outline-none" placeholder="Tulis isi paragraf surat di sini... Gunakan baris kosong untuk paragraf baru."></textarea>
-          <p class="text-[11px] text-slate-500 mt-1">Tips: Gunakan format <code class="bg-slate-100 px-1 rounded">Label : {{VARIABEL}}</code> di awal baris agar otomatis sejajar rapi seperti titik dua surat resmi.</p>
+          <textarea id="tpl-body" rows="10" required class="w-full rounded-xl border border-slate-300 p-3.5 text-xs sm:text-sm font-mono leading-relaxed focus:border-emerald-600 outline-none" placeholder="Tulis teks surat atau tempel kode HTML tabel di sini... Gunakan ---HALAMAN--- untuk memisahkan halaman baru."></textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
+            <p class="text-[11px] text-slate-500">Tips: Pisah halaman dengan <code class="bg-slate-100 px-1 rounded">---HALAMAN---</code>. Mendukung HTML tabel/border & variabel otomatis <code class="bg-slate-100 px-1 rounded">{{NAMA_KEPSEK}}</code>, <code class="bg-slate-100 px-1 rounded">{{TANGGAL_SURAT}}</code>.</p>
+            <button type="button" onclick="loadSppdPresetToEditor()" class="text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg border border-indigo-200 transition cursor-pointer shrink-0">
+              Muat Contoh SPPD (5 Halaman)
+            </button>
+          </div>
         </div>
 
         <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
@@ -1722,6 +1730,197 @@ Acara : {{RINCIAN_ACARA}}
 Mengingat pentingnya acara tersebut, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kehadirannya kami ucapkan terima kasih.
 
 Wassalamu'alaikum Wr. Wb.`
+      },
+      {
+        id: 'tpl-sppd-lengkap',
+        nama: 'Paket SPPD Lengkap (Surat Tugas, SPPD, Belakang, Laporan, Dokumentasi)',
+        nomorFormat: '{NO}/P.13/SMK-Ass/{BLN_ROMAWI}/{TAHUN}',
+        perihal: 'Surat Tugas & Perjalanan Dinas',
+        modeSiswa: 'single-gukar',
+        lampiranJudul: '',
+        body: `{{KOP_SURAT}}
+<div style="text-align:center; margin: 4px 0 18px 0;">
+  <p style="font-weight:bold; text-decoration:underline; font-size:1.12em; letter-spacing:0.5px;">SURAT TUGAS</p>
+  <p>Nomor : {{NOMOR_SURAT}}</p>
+</div>
+<p style="margin-bottom:8px;">Yang bertandatangan di bawah ini :</p>
+<table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+  <tr><td style="width:24%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td>{{NAMA_KEPSEK}}</td></tr>
+  <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>Kepala Sekolah</td></tr>
+  <tr><td style="padding:2px 0;">Unit kerja</td><td>:</td><td>{{NAMA_SEKOLAH}}</td></tr>
+</table>
+<p style="margin-bottom:8px;">Menugaskan kepada :</p>
+<table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+  <tr><td style="width:24%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td>{{NAMA_GUKAR}}</td></tr>
+  <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>{{JABATAN_GUKAR}}</td></tr>
+  <tr><td style="padding:2px 0;">Unit Kerja</td><td>:</td><td>{{NAMA_SEKOLAH}}</td></tr>
+</table>
+<p style="text-align:justify; margin-bottom:12px;">Untuk melaksanakan <strong>{{NAMA_KEGIATAN}}</strong> di {{TEMPAT}}, pada pukul {{WAKTU}}, yang diselenggarakan oleh {{PENYELENGGARA}}.</p>
+<p style="text-align:justify; margin-bottom:16px;">Demikian surat tugas ini dibuat untuk dapat dilaksanakan dengan penuh rasa tanggungjawab.</p>
+{{TTD_KEPSEK}}
+<div style="border-top:1px solid #000; margin-top:26px; padding-top:14px;">
+  <p style="margin-bottom:44px;">Yang bersangkutan telah mengikuti <strong>{{NAMA_KEGIATAN}}</strong></p>
+  <div style="text-align:center;">
+    <p style="margin-bottom:44px;">Panitia</p>
+    <p>________________________</p>
+  </div>
+</div>
+---HALAMAN---
+{{KOP_SURAT}}
+<div style="text-align:center; margin: 4px 0 14px 0;">
+  <p style="font-weight:bold; text-decoration:underline; font-size:1.08em;">SURAT PERINTAH PERJALANAN DINAS</p>
+  <p>NOMOR : {{NOMOR_SURAT}}</p>
+</div>
+<table style="width:100%; border-collapse:collapse; font-size:0.95em;">
+  <tr style="border-top:1px solid #000; border-bottom:1px solid #000;">
+    <td style="width:5%; padding:5px 4px; vertical-align:top;">1.</td>
+    <td style="width:43%; padding:5px 4px; vertical-align:top;">Pejabat berwenang yang memberi perintah</td>
+    <td style="width:3%; padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{NAMA_KEPSEK}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">2.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Nama Pegawai yang diperintah</td>
+    <td style="padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{NAMA_GUKAR}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">3.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Jabatan</td>
+    <td style="padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{JABATAN_GUKAR}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">4.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Maksud Perjalanan Dinas</td>
+    <td style="padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{NAMA_KEGIATAN}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">5.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Alat Angkut yang dipergunakan</td>
+    <td style="padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{ALAT_ANGKUT}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">6.</td>
+    <td style="padding:5px 4px; vertical-align:top;">a. Tempat berjalan<br/>b. Tempat Tujuan</td>
+    <td style="padding:5px 4px; vertical-align:top;">:<br/>:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{NAMA_SEKOLAH}}<br/>{{TEMPAT}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">7.</td>
+    <td style="padding:5px 4px; vertical-align:top;">a. Lamanya Perjalanan Dinas<br/>b. Tanggal berangkat<br/>c. Tanggal harus kembali</td>
+    <td style="padding:5px 4px; vertical-align:top;">:<br/>:<br/>:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{LAMA_PERJALANAN}}<br/>{{TANGGAL_BERANGKAT}}<br/>{{TANGGAL_KEMBALI}}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">8.</td>
+    <td colspan="3" style="padding:5px 4px;">Pengikut : Nama &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Pangkat &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Jabatan</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td colspan="4" style="height:56px;"></td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">9.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Pembebanan anggaran : a. Instansi<br/><span style="display:inline-block; width:138px;"></span>b. Mata Anggaran</td>
+    <td style="padding:5px 4px; vertical-align:top;">:<br/>:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{NAMA_SEKOLAH}}<br/>......................................................</td>
+  </tr>
+  <tr style="border-bottom:1px solid #000;">
+    <td style="padding:5px 4px; vertical-align:top;">10.</td>
+    <td style="padding:5px 4px; vertical-align:top;">Keterangan lain-lain</td>
+    <td style="padding:5px 4px; vertical-align:top;">:</td>
+    <td style="padding:5px 4px; vertical-align:top;">{{KETERANGAN_LAIN}}</td>
+  </tr>
+</table>
+<div style="margin-top:20px; display:flex; justify-content:flex-end;">
+  <div style="min-width:240px; text-align:left; line-height:1.4;">
+    <p>Dikeluarkan di: {{KOTA_SURAT}}</p>
+    <p>Pada Tanggal : {{TANGGAL_SURAT}}</p>
+    <p>Kepala Sekolah</p>
+    <div style="height:64px;"></div>
+    <p style="font-weight:bold;">{{NAMA_KEPSEK}}</p>
+  </div>
+</div>
+---HALAMAN---
+<div style="font-size:0.9em;">
+  <table style="width:100%; border-collapse:collapse; margin-bottom:6px;">
+    <tr>
+      <td style="width:5%;">I.</td>
+      <td style="width:45%;"></td>
+      <td style="width:22%; vertical-align:top;">Berangkat dari<br/>(Tempat Kedudukan)<br/>Ke<br/>Pada tanggal<br/>Kepala<br/>NIP</td>
+      <td style="width:28%; vertical-align:top;">: {{NAMA_SEKOLAH}}<br/><br/>: {{TEMPAT}}<br/>: {{TANGGAL_BERANGKAT}}<br/>:<br/>:</td>
+    </tr>
+  </table>
+  <table style="width:100%; border-collapse:collapse; border:1px solid #000;">
+    <tr>
+      <td style="width:5%; border:1px solid #000; padding:6px; vertical-align:top;">II.</td>
+      <td style="width:18%; border:1px solid #000; padding:6px; vertical-align:top;">Tiba di<br/>Pada tanggal<br/><br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="width:27%; border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:</td>
+      <td style="width:22%; border:1px solid #000; padding:6px; vertical-align:top;">Berangkat dari<br/>Ke<br/>Pada tanggal<br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="width:28%; border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:<br/>:</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">III.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">Tiba di<br/>Pada tanggal<br/><br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">Berangkat dari<br/>Ke<br/>Pada tanggal<br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:<br/>:</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">IV.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">Tiba di<br/>Pada tanggal<br/><br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">Berangkat dari<br/>Ke<br/>Pada tanggal<br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">:<br/>:<br/>:</td>
+    </tr>
+    <tr>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">V.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">Tiba kembali di<br/>Pada tanggal<br/><br/><br/>Kepala<br/><br/><br/><br/>NIP.</td>
+      <td style="border:1px solid #000; padding:6px; vertical-align:top;">: (Tempat Kedudukan)<br/>:</td>
+      <td colspan="2" style="border:1px solid #000; padding:6px; vertical-align:top;">
+        <p style="text-align:justify; margin-bottom:14px;">Telah diperiksa, dengan keterangan bahwa perjalanan tersebut di atas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu sesingkat-singkatnya.</p>
+        <p style="margin-bottom:52px;">Kepala {{NAMA_SEKOLAH}}</p>
+        <p style="font-weight:bold;">{{NAMA_KEPSEK}}</p>
+      </td>
+    </tr>
+  </table>
+</div>
+---HALAMAN---
+<div style="padding-top:16px;">
+  <h2 style="text-align:center; font-weight:bold; text-transform:uppercase; font-size:1.1em; margin-bottom:24px;">LAPORAN MELAKSANAKAN TUGAS</h2>
+  <table style="width:100%; border-collapse:collapse; margin-bottom:18px;">
+    <tr><td style="width:22%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td>{{NAMA_GUKAR}}</td></tr>
+    <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>{{JABATAN_GUKAR}}</td></tr>
+    <tr><td style="padding:2px 0;">Unit Kerja</td><td>:</td><td>{{NAMA_SEKOLAH}}</td></tr>
+    <tr><td style="padding:2px 0;">Tugas</td><td>:</td><td>{{NAMA_KEGIATAN}}</td></tr>
+    <tr><td style="padding:2px 0;">Hari / Tanggal</td><td>:</td><td>{{HARI_TANGGAL}}</td></tr>
+    <tr><td style="padding:2px 0;">Tempat</td><td>:</td><td>{{TEMPAT}}</td></tr>
+    <tr><td style="padding:2px 0;">Isi Laporan</td><td>:</td><td></td></tr>
+  </table>
+  <div style="line-height:2.1; letter-spacing:1px;">
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................<br/>
+    ..........................................................................................................................
+  </div>
+  <div style="text-align:center; margin-top:44px;">
+    <p style="margin-bottom:64px;">Yang melakukan perjalanan</p>
+    <p>({{NAMA_GUKAR}})</p>
+  </div>
+</div>
+---HALAMAN---
+<div style="padding-top:12px;">
+  <h2 style="text-align:center; font-weight:bold; text-transform:uppercase; font-size:1.05em; margin-bottom:14px;">DOKUMENTASI</h2>
+  <div style="border:1px solid #000; height:245mm; width:100%;"></div>
+</div>`
       }
     ];
 
@@ -1784,6 +1983,10 @@ Wassalamu'alaikum Wr. Wb.`
           appState.settings = parsedSettings ? { ...DEFAULT_SETTINGS, ...parsedSettings } : { ...DEFAULT_SETTINGS };
         }
         appState.templates = savedTemplates ? JSON.parse(savedTemplates) : JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+        const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
+        if (sppdTpl && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
+          appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
+        }
         appState.students = savedStudents ? JSON.parse(savedStudents) : [];
         if (savedStudents && !localStorage.getItem(STORAGE_KEYS.DUMMY_CLEANED)) {
           const dummyIds = new Set(['sw-1', 'sw-2', 'sw-3', 'sw-4', 'sw-5', 'sw-6', 'sw-7', 'sw-8']);
@@ -2212,7 +2415,10 @@ Wassalamu'alaikum Wr. Wb.`
         TEMPAT: 'SMK Negeri 1 Katapang, Kab. Bandung',
         TUJUAN_SURAT: 'Bapak/Ibu Orang Tua / Wali Peserta Didik Kelas XII',
         AGENDA_UTAMA: 'Sosialisasi Uji Kompetensi Keahlian (UKK) dan Persiapan Kelulusan Tahun Pelajaran 2026/2027',
-        RINCIAN_ACARA: '1. Pembukaan\n2. Sambutan Kepala Sekolah\n3. Pemaparan Jadwal UKK & PSAJ\n4. Tanya Jawab & Penutup'
+        RINCIAN_ACARA: '1. Pembukaan\n2. Sambutan Kepala Sekolah\n3. Pemaparan Jadwal UKK & PSAJ\n4. Tanya Jawab & Penutup',
+        ALAT_ANGKUT: 'Kendaraan Roda Empat',
+        LAMA_PERJALANAN: '1 Hari',
+        KETERANGAN_LAIN: '-'
       };
       return defaults[key] || '';
     }
@@ -2223,7 +2429,10 @@ Wassalamu'alaikum Wr. Wb.`
       'JK', 'NAMA_ORTU', 'NAMA_ORANG_TUA', 'ALAMAT'
     ];
     const GUKAR_AUTO_KEYS = ['NAMA_GUKAR', 'NIP_GUKAR', 'JABATAN_GUKAR', 'STATUS_GUKAR', 'TTL_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'];
-    const SYSTEM_AUTO_KEYS = ['NOMOR_SURAT'];
+    const SYSTEM_AUTO_KEYS = [
+      'NOMOR_SURAT', 'KOP_SURAT', 'TTD_KEPSEK', 'TANGGAL_SURAT',
+      'NAMA_KEPSEK', 'JABATAN_KEPSEK', 'NIP_KEPSEK', 'KOTA_SURAT', 'NAMA_SEKOLAH'
+    ];
 
     // ==========================================
     // 4. NAVIGATION & UI FEEDBACK
@@ -3133,8 +3342,15 @@ Wassalamu'alaikum Wr. Wb.`
       const lampiranHeader = document.getElementById('input-lampiran-header').value || '-';
       const perihal = document.getElementById('input-perihal').value || tpl.perihal;
 
-      // Replace placeholders
-      let resolvedBody = tpl.body.replace(/\{\{NOMOR_SURAT\}\}/g, nomorSurat);
+      // Replace system & settings placeholders
+      let resolvedBody = tpl.body
+        .replace(/\{\{NOMOR_SURAT\}\}/g, nomorSurat)
+        .replace(/\{\{TANGGAL_SURAT\}\}/g, formattedDate)
+        .replace(/\{\{NAMA_KEPSEK\}\}/g, appState.settings.kepsek || '')
+        .replace(/\{\{JABATAN_KEPSEK\}\}/g, appState.settings.jabatan || 'Kepala Sekolah,')
+        .replace(/\{\{NIP_KEPSEK\}\}/g, appState.settings.nip || '')
+        .replace(/\{\{KOTA_SURAT\}\}/g, appState.settings.kota || 'Bandung')
+        .replace(/\{\{NAMA_SEKOLAH\}\}/g, appState.settings.sekolah || 'SMK Assalaam Bandung');
 
       // Single Student Data
       if (tpl.modeSiswa === 'single') {
@@ -3225,54 +3441,78 @@ Wassalamu'alaikum Wr. Wb.`
       const baseSheetStyle = `font-size: ${fontSize}pt; line-height: ${lineHeight};`;
       const inlineSheetStyle = `padding: ${Math.max(10, Number(marginV) + 6)}mm ${marginH}mm; ${baseSheetStyle}`;
 
-      // Cek apakah surat diawali judul tengah (huruf kapital semua di baris pertama) atau pakai header Nomor/Lampiran/Perihal
-      const firstBodyLine = (resolvedBody.split('\n').find(l => l.trim() !== '') || '').trim();
-      const hasCenteredHeader =
-        firstBodyLine === firstBodyLine.toUpperCase() &&
-        firstBodyLine.length > 5 &&
-        !firstBodyLine.includes(':') &&
-        !/^(KEPADA|YTH|ASSALAMU|DENGAN)/i.test(firstBodyLine);
+      // Dukungan Multi-Halaman (---HALAMAN--- atau <!-- HALAMAN -->) & HTML Fleksibel
+      const rawPages = resolvedBody.split(/\r?\n?\s*(?:---HALAMAN---|<!--\s*HALAMAN\s*-->)\s*\r?\n?/i);
+      let pagesHTML = '';
 
-      const letterMetaHeaderHTML = hasCenteredHeader ? '' : `
-        <div class="flex justify-between items-start mb-4">
-          <table style="border-collapse: collapse;">
-            <tr>
-              <td class="pr-3">Nomor</td>
-              <td class="pr-2">:</td>
-              <td>${nomorSurat}</td>
-            </tr>
-            <tr>
-              <td class="pr-3">Lampiran</td>
-              <td class="pr-2">:</td>
-              <td>${lampiranHeader}</td>
-            </tr>
-            <tr>
-              <td class="pr-3 align-top">Perihal</td>
-              <td class="pr-2 align-top">:</td>
-              <td class="font-bold">${perihal}</td>
-            </tr>
-          </table>
-          <div class="text-right">
-            ${appState.settings.kota}, ${formattedDate}
-          </div>
-        </div>
-      `;
+      rawPages.forEach((rawPage, pageIdx) => {
+        const trimmedPage = rawPage.trim();
+        if (!trimmedPage && pageIdx > 0) return;
 
-      // Halaman 1: Surat Utama (Kop Surat statis, margin hanya mengatur isi surat)
-      let pagesHTML = `
-        <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
-          <div style="padding: 12mm 15mm 0 15mm;">
-            ${buildKopSuratHTML()}
-          </div>
-          <div style="padding: ${marginV}mm ${marginH}mm;">
-            ${letterMetaHeaderHTML}
-            <div class="letter-body">
-              ${formatBodyTextToHTML(resolvedBody, !hasCenteredHeader)}
+        const isRichHtmlPage = /<(table|div|p|h[1-6]|ul|ol|section)\b/i.test(trimmedPage);
+        if (isRichHtmlPage) {
+          const hasKopTag = /\{\{KOP_SURAT\}\}/.test(trimmedPage);
+          const kopBlock = hasKopTag ? `<div style="padding: 12mm 15mm 0 15mm;">${buildKopSuratHTML()}</div>` : '';
+          let pageContentHTML = trimmedPage
+            .replace(/\{\{KOP_SURAT\}\}/g, '')
+            .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate));
+
+          pagesHTML += `
+            <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
+              ${kopBlock}
+              <div style="padding: ${marginV}mm ${marginH}mm;">
+                ${pageContentHTML}
+              </div>
             </div>
-            ${buildSignatureBlockHTML(formattedDate)}
+          `;
+          return;
+        }
+
+        const firstBodyLine = (trimmedPage.split('\n').find(l => l.trim() !== '') || '').trim();
+        const hasCenteredHeader =
+          firstBodyLine === firstBodyLine.toUpperCase() &&
+          firstBodyLine.length > 5 &&
+          !firstBodyLine.includes(':') &&
+          !/^(KEPADA|YTH|ASSALAMU|DENGAN)/i.test(firstBodyLine);
+
+        const letterMetaHeaderHTML = (pageIdx > 0 || hasCenteredHeader) ? '' : `
+          <div class="flex justify-between items-start mb-4">
+            <table style="border-collapse: collapse;">
+              <tr>
+                <td class="pr-3">Nomor</td>
+                <td class="pr-2">:</td>
+                <td>${nomorSurat}</td>
+              </tr>
+              <tr>
+                <td class="pr-3">Lampiran</td>
+                <td class="pr-2">:</td>
+                <td>${lampiranHeader}</td>
+              </tr>
+              <tr>
+                <td class="pr-3 align-top">Perihal</td>
+                <td class="pr-2 align-top">:</td>
+                <td class="font-bold">${perihal}</td>
+              </tr>
+            </table>
+            <div class="text-right">
+              ${appState.settings.kota}, ${formattedDate}
+            </div>
           </div>
-        </div>
-      `;
+        `;
+
+        pagesHTML += `
+          <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
+            ${pageIdx === 0 ? `<div style="padding: 12mm 15mm 0 15mm;">${buildKopSuratHTML()}</div>` : ''}
+            <div style="padding: ${marginV}mm ${marginH}mm;">
+              ${letterMetaHeaderHTML}
+              <div class="letter-body">
+                ${formatBodyTextToHTML(trimmedPage, pageIdx === 0 && !hasCenteredHeader)}
+              </div>
+              ${pageIdx === rawPages.length - 1 ? buildSignatureBlockHTML(formattedDate) : ''}
+            </div>
+          </div>
+        `;
+      });
 
       // Halaman 2 (Jika Mode Kolektif / Multi-Siswa)
       if (tpl.modeSiswa === 'multi') {
@@ -3604,6 +3844,21 @@ Wassalamu'alaikum Wr. Wb.`
       document.getElementById('template-modal').classList.add('hidden');
     }
 
+    function loadSppdPresetToEditor() {
+      const sppd = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
+      if (!sppd) return;
+      if (!document.getElementById('tpl-nama').value.trim()) {
+        document.getElementById('tpl-nama').value = sppd.nama;
+      }
+      if (!document.getElementById('tpl-perihal').value.trim()) {
+        document.getElementById('tpl-perihal').value = sppd.perihal;
+      }
+      document.getElementById('tpl-nomor-format').value = sppd.nomorFormat;
+      document.getElementById('tpl-mode-siswa').value = sppd.modeSiswa;
+      document.getElementById('tpl-body').value = sppd.body;
+      showToast('Contoh template SPPD 5 halaman berhasil dimuat ke editor!');
+    }
+
     async function handleTemplateWordUpload(event, keepExistingMeta = false) {
       const file = event.target.files[0];
       if (!file) return;
@@ -3619,6 +3874,7 @@ Wassalamu'alaikum Wr. Wb.`
 
       try {
         let rawText = '';
+        let htmlFromWord = '';
         if (lowerName.endsWith('.docx')) {
           if (typeof mammoth === 'undefined') {
             showToast('Library pembaca Word (.docx) belum termuat. Periksa koneksi internet.', 'error');
@@ -3626,8 +3882,12 @@ Wassalamu'alaikum Wr. Wb.`
             return;
           }
           const arrayBuffer = await file.arrayBuffer();
-          const result = await mammoth.extractRawText({ arrayBuffer });
-          rawText = result.value || '';
+          const [textRes, htmlRes] = await Promise.all([
+            mammoth.extractRawText({ arrayBuffer }),
+            mammoth.convertToHtml({ arrayBuffer })
+          ]);
+          rawText = textRes.value || '';
+          htmlFromWord = htmlRes.value || '';
         } else {
           rawText = await file.text();
         }
@@ -3639,6 +3899,12 @@ Wassalamu'alaikum Wr. Wb.`
         }
 
         const parsed = parseUploadedLetterToTemplate(rawText, fileName);
+        if (/<table\b/i.test(htmlFromWord)) {
+          parsed.body = '{{KOP_SURAT}}\n' + htmlFromWord
+            .replace(/<table>/gi, '<table style="width:100%; border-collapse:collapse; margin:8px 0;">')
+            .replace(/<td>/gi, '<td style="border:1px solid #000; padding:4px 6px; vertical-align:top;">')
+            .replace(/<th>/gi, '<th style="border:1px solid #000; padding:4px 6px; font-weight:bold;">');
+        }
 
         if (!keepExistingMeta) {
           openTemplateModal();
