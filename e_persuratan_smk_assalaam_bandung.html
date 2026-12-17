@@ -85,7 +85,7 @@
       border-bottom: 1px solid #1d4ed8;
       height: 5px;
       margin-top: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 0;
     }
 
     /* Tabel Lampiran Resmi */
@@ -945,17 +945,17 @@
             <span id="val-line-height" class="font-mono font-semibold w-7">1.45</span>
           </label>
 
-          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah">
+          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Atas & Bawah Isi Surat">
             <i data-lucide="move-vertical" class="w-3.5 h-3.5 text-slate-400"></i>
             <span>Atas/Bawah:</span>
-            <input type="range" id="range-margin-v" min="8" max="25" step="1" value="12" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
-            <span id="val-margin-v" class="font-mono font-semibold w-9">12mm</span>
+            <input type="range" id="range-margin-v" min="2" max="25" step="1" value="6" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <span id="val-margin-v" class="font-mono font-semibold w-9">6mm</span>
           </label>
 
-          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Kiri & Kanan">
+          <label class="flex items-center gap-1.5 text-slate-600" title="Margin Kiri & Kanan Isi Surat">
             <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-slate-400"></i>
             <span>Kiri/Kanan:</span>
-            <input type="range" id="range-margin-h" min="8" max="30" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
+            <input type="range" id="range-margin-h" min="8" max="35" step="1" value="15" oninput="renderPreview()" class="w-16 accent-emerald-700 cursor-pointer" />
             <span id="val-margin-h" class="font-mono font-semibold w-9">15mm</span>
           </label>
         </div>
@@ -2367,7 +2367,8 @@ Wassalamu'alaikum Wr. Wb.`
 
       const paperClass = appState.previewPaper === 'F4' ? 'paper-f4' : 'paper-a4';
       const fontClass = appState.previewFont === 'times' ? 'font-times' : 'font-arial';
-      const inlineSheetStyle = `padding: ${marginV}mm ${marginH}mm; font-size: ${fontSize}pt; line-height: ${lineHeight};`;
+      const baseSheetStyle = `font-size: ${fontSize}pt; line-height: ${lineHeight};`;
+      const inlineSheetStyle = `padding: ${Math.max(10, Number(marginV) + 6)}mm ${marginH}mm; ${baseSheetStyle}`;
 
       // Cek apakah surat diawali judul tengah (seperti Surat Keterangan) atau pakai header Nomor/Lampiran/Perihal
       const hasCenteredHeader = resolvedBody.trim().startsWith('SURAT ');
@@ -2397,15 +2398,19 @@ Wassalamu'alaikum Wr. Wb.`
         </div>
       `;
 
-      // Halaman 1: Surat Utama
+      // Halaman 1: Surat Utama (Kop Surat statis, margin hanya mengatur isi surat)
       let pagesHTML = `
-        <div class="paper-sheet ${paperClass} ${fontClass}" style="${inlineSheetStyle}">
-          ${buildKopSuratHTML()}
-          ${letterMetaHeaderHTML}
-          <div class="letter-body">
-            ${formatBodyTextToHTML(resolvedBody, !hasCenteredHeader)}
+        <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
+          <div style="padding: 12mm 15mm 0 15mm;">
+            ${buildKopSuratHTML()}
           </div>
-          ${buildSignatureBlockHTML(formattedDate)}
+          <div style="padding: ${marginV}mm ${marginH}mm;">
+            ${letterMetaHeaderHTML}
+            <div class="letter-body">
+              ${formatBodyTextToHTML(resolvedBody, !hasCenteredHeader)}
+            </div>
+            ${buildSignatureBlockHTML(formattedDate)}
+          </div>
         </div>
       `;
 
