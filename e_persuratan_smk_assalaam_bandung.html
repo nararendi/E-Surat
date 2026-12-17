@@ -2024,8 +2024,8 @@ Wassalamu'alaikum Wr. Wb.`
         des: 12, desember: 12, dec: 12, december: 12
       };
 
-      // ISO: YYYY-MM-DD
-      let m = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      // ISO atau ISO Timestamp dari Google Sheets: YYYY-MM-DD atau YYYY-MM-DDTHH:mm:ss.sssZ
+      let m = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/i);
       if (m) {
         const y = m[1];
         const mo = months[parseInt(m[2], 10) - 1];
@@ -2969,16 +2969,23 @@ Wassalamu'alaikum Wr. Wb.`
       if (tpl.modeSiswa === 'single') {
         const st = appState.students.find(s => s.id === appState.selectedSingleStudentId);
         const jkText = st ? (st.jk === 'P' ? 'Perempuan' : 'Laki-laki') : '-';
+        let formattedTTL = '-';
+        if (st) {
+          const ttlParts = splitStudentTTL(st);
+          formattedTTL = [formatEYD(ttlParts.tempat), formatTanggalLahirEYD(ttlParts.tglLahir)]
+            .filter(v => v && v !== '-')
+            .join(', ') || st.ttl || '-';
+        }
         const studentMap = st ? {
-          NAMA_SISWA: st.nama,
-          NAMA_LENGKAP: st.nama,
+          NAMA_SISWA: (st.nama || '').toUpperCase(),
+          NAMA_LENGKAP: (st.nama || '').toUpperCase(),
           NIPD: st.nipd,
           NIS: st.nipd,
           NISN: st.nisn,
-          KELAS: st.kelas,
-          KOMPETENSI_KEAHLIAN: st.kelas,
-          TTL: st.ttl,
-          TEMPAT_TANGGAL_LAHIR: st.ttl,
+          KELAS: formatEYD(st.kelas, true),
+          KOMPETENSI_KEAHLIAN: formatEYD(st.kelas, true),
+          TTL: formattedTTL,
+          TEMPAT_TANGGAL_LAHIR: formattedTTL,
           JENIS_KELAMIN: jkText,
           JK: jkText,
           NAMA_ORTU: st.ortu,
