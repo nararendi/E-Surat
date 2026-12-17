@@ -391,12 +391,26 @@
                   <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
                   <span>2. Pilih Data Siswa</span>
                 </label>
-                <span class="text-[11px] text-emerald-700 font-medium">Auto-fill biodata</span>
+                <span class="text-[11px] text-emerald-700 font-medium">Ketik atau pilih dari daftar • Auto-fill biodata</span>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <input type="text" id="search-single-student" oninput="filterSingleStudentList()" placeholder="Ketik nama atau NIPD siswa..." class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs focus:border-emerald-600 outline-none" />
-                <select id="select-single-student" onchange="handleSingleStudentSelect()" class="w-full rounded-xl border border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-emerald-600 outline-none">
-                </select>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                <!-- Kiri: Searchable Combobox (Ketik + Dropdown dalam 1 isian) -->
+                <div class="relative" id="single-student-combobox">
+                  <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-emerald-600 absolute left-3 pointer-events-none"></i>
+                    <input type="text" id="search-single-student" autocomplete="off" onfocus="openSingleStudentDropdown()" oninput="filterSingleStudentList()" placeholder="Ketik nama, NIPD, atau kelas..." class="w-full rounded-xl border border-emerald-300 bg-white pl-8 pr-9 py-2.5 text-xs font-medium text-slate-800 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+                    <button type="button" onclick="toggleSingleStudentDropdown()" title="Buka daftar siswa" class="absolute right-1.5 p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg transition cursor-pointer">
+                      <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                  <div id="single-student-dropdown" class="hidden absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white rounded-xl border border-emerald-200 shadow-lg z-30 divide-y divide-slate-100">
+                  </div>
+                </div>
+
+                <!-- Kanan: Ringkasan Biodata Siswa Terpilih -->
+                <div id="selected-student-summary" class="bg-white rounded-xl border border-emerald-200 px-3.5 py-2.5 text-xs text-slate-700 min-h-[42px] flex items-center justify-between gap-2">
+                  <span class="text-slate-400 italic">Belum ada siswa dipilih.</span>
+                </div>
               </div>
             </div>
 
@@ -2410,26 +2424,123 @@ Wassalamu'alaikum Wr. Wb.`
       renderPreview();
     }
 
-    // --- Single Student Picker ---
-    function populateSingleStudentSelect(keyword = '') {
-      const sel = document.getElementById('select-single-student');
-      const kw = keyword.toLowerCase().trim();
-      const filtered = appState.students.filter(s =>
-        !kw || s.nama.toLowerCase().includes(kw) || s.nipd.includes(kw) || s.kelas.toLowerCase().includes(kw)
+    // --- Single Student Picker (Searchable Combobox + Biodata Card) ---
+    function getSortedStudents() {
+      return [...appState.students].sort((a, b) =>
+        (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' })
       );
+    }
 
-      if (filtered.length > 0) {
-        sel.innerHTML = filtered.map(s =>
-          `<option value="${s.id}">${s.nama} — ${s.kelas} (${s.nipd})</option>`
-        ).join('');
-        if (!filtered.some(s => s.id === appState.selectedSingleStudentId)) {
-          appState.selectedSingleStudentId = filtered[0].id;
-        }
-        sel.value = appState.selectedSingleStudentId;
-      } else {
-        sel.innerHTML = `<option value="">-- Belum ada data siswa --</option>`;
+    function populateSingleStudentSelect(keyword = '') {
+      const sorted = getSortedStudents();
+      if (sorted.length > 0 && !sorted.some(s => s.id === appState.selectedSingleStudentId)) {
+        appState.selectedSingleStudentId = sorted[0].id;
+      } else if (sorted.length === 0) {
         appState.selectedSingleStudentId = '';
       }
+
+      const selected = sorted.find(s => s.id === appState.selectedSingleStudentId);
+      const input = document.getElementById('search-single-student');
+      if (input && keyword === '') {
+        input.value = selected ? `${(selected.nama || '').toUpperCase()} — ${formatEYD(selected.kelas, true)} (${selected.nipd || '-'})` : '';
+      }
+
+      renderSingleStudentDropdownList(keyword);
+      renderSelectedStudentSummary();
+    }
+
+    function renderSingleStudentDropdownList(keyword = '') {
+      const listEl = document.getElementById('single-student-dropdown');
+      if (!listEl) return;
+      const kw = keyword.toLowerCase().trim();
+      const sorted = getSortedStudents();
+      const filtered = sorted.filter(s =>
+        !kw ||
+        (s.nama || '').toLowerCase().includes(kw) ||
+        String(s.nipd || '').toLowerCase().includes(kw) ||
+        formatNISN(s.nisn).includes(kw) ||
+        (s.kelas || '').toLowerCase().includes(kw)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="px-3 py-3 text-xs text-slate-400 text-center">Siswa tidak ditemukan.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.slice(0, 60).map(s => {
+        const isSelected = s.id === appState.selectedSingleStudentId;
+        const namaUpper = (s.nama || '-').toUpperCase();
+        const kelasEYD = formatEYD(s.kelas, true);
+        return `
+          <button type="button" onclick="selectSingleStudent('${s.id}')" class="w-full text-left px-3 py-2 text-xs hover:bg-emerald-50 transition flex items-center justify-between gap-2 ${isSelected ? 'bg-emerald-50/90 font-semibold text-emerald-900' : 'text-slate-700'}">
+            <span class="truncate">${namaUpper}</span>
+            <span class="text-[11px] font-mono text-slate-500 shrink-0">${kelasEYD} • ${s.nipd || '-'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openSingleStudentDropdown() {
+      const input = document.getElementById('search-single-student');
+      if (input) input.select();
+      renderSingleStudentDropdownList('');
+      document.getElementById('single-student-dropdown')?.classList.remove('hidden');
+    }
+
+    function toggleSingleStudentDropdown() {
+      const dd = document.getElementById('single-student-dropdown');
+      if (!dd) return;
+      if (dd.classList.contains('hidden')) {
+        openSingleStudentDropdown();
+        document.getElementById('search-single-student')?.focus();
+      } else {
+        dd.classList.add('hidden');
+      }
+    }
+
+    function filterSingleStudentList() {
+      const kw = document.getElementById('search-single-student').value;
+      renderSingleStudentDropdownList(kw);
+      document.getElementById('single-student-dropdown')?.classList.remove('hidden');
+    }
+
+    function selectSingleStudent(id) {
+      appState.selectedSingleStudentId = id;
+      const st = appState.students.find(s => s.id === id);
+      const input = document.getElementById('search-single-student');
+      if (input && st) {
+        input.value = `${(st.nama || '').toUpperCase()} — ${formatEYD(st.kelas, true)} (${st.nipd || '-'})`;
+      }
+      document.getElementById('single-student-dropdown')?.classList.add('hidden');
+      renderSelectedStudentSummary();
+      renderPreview();
+    }
+
+    function renderSelectedStudentSummary() {
+      const box = document.getElementById('selected-student-summary');
+      if (!box) return;
+      const st = appState.students.find(s => s.id === appState.selectedSingleStudentId);
+      if (!st) {
+        box.innerHTML = `<span class="text-slate-400 italic">Belum ada data siswa terpilih.</span>`;
+        return;
+      }
+      const parts = splitStudentTTL(st);
+      const ttlStr = [formatEYD(parts.tempat), formatTanggalLahirEYD(parts.tglLahir)].filter(v => v && v !== '-').join(', ') || '-';
+      box.innerHTML = `
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-bold text-emerald-950 truncate">${(st.nama || '-').toUpperCase()}</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${formatEYD(st.kelas, true)}</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-mono truncate">NIPD: ${st.nipd || '-'} • NISN: ${formatNISN(st.nisn)}</p>
+          <p class="text-[11px] text-slate-600 truncate">TTL: ${ttlStr}</p>
+        </div>
+        <button type="button" onclick="openSiswaModal('${st.id}')" title="Edit biodata siswa ini" class="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
+          <i data-lucide="pencil" class="w-3 h-3"></i>
+          <span>Edit</span>
+        </button>
+      `;
+      lucide.createIcons();
     }
 
     // --- Single Gukar Picker ---
@@ -2566,17 +2677,6 @@ Wassalamu'alaikum Wr. Wb.`
 
     function updateGukarNote(gukarId, val) {
       appState.multiGukarNotes[gukarId] = val;
-      renderPreview();
-    }
-
-    function filterSingleStudentList() {
-      const kw = document.getElementById('search-single-student').value;
-      populateSingleStudentSelect(kw);
-      renderPreview();
-    }
-
-    function handleSingleStudentSelect() {
-      appState.selectedSingleStudentId = document.getElementById('select-single-student').value;
       renderPreview();
     }
 
@@ -3900,6 +4000,8 @@ Wassalamu'alaikum Wr. Wb.`
       persistState();
       closeSiswaModal();
       renderMasterSiswaTable();
+      populateSingleStudentSelect();
+      renderPreview();
     }
 
     function deleteSiswa(id) {
@@ -4881,6 +4983,14 @@ Wassalamu'alaikum Wr. Wb.`
       initBuatSurat();
       lucide.createIcons();
       syncFromGoogleSheets();
+
+      document.addEventListener('click', (e) => {
+        const cb = document.getElementById('single-student-combobox');
+        const dd = document.getElementById('single-student-dropdown');
+        if (cb && dd && !cb.contains(e.target)) {
+          dd.classList.add('hidden');
+        }
+      });
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
