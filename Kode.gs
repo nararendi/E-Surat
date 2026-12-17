@@ -1,0 +1,238 @@
+/**
+ * E-Persuratan Sekolah — SMK Assalaam Bandung
+ * Google Apps Script Backend (Kode.gs)
+ *
+ * Cara Deploy:
+ * 1. Buka Google Sheet -> Extensions -> Apps Script.
+ * 2. Tempel kode ini ke file Kode.gs.
+ * 3. Buat file HTML bernama "Index" (atau "e_persuratan_smk_assalaam_bandung")
+ *    dan salin isi file e_persuratan_smk_assalaam_bandung.html ke dalamnya.
+ * 4. Jalankan fungsi setupSheets() sekali untuk membuat tab Sheet otomatis.
+ * 5. Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone / Anyone within domain).
+ */
+
+const SHEET_NAMES = {
+  SETTINGS: 'Settings',
+  TEMPLATES: 'Templates',
+  STUDENTS: 'Siswa',
+  GUKAR: 'Gukar',
+  ARCHIVE: 'Arsip'
+};
+
+/**
+ * Entrypoint Web App Google Apps Script
+ */
+function doGet() {
+  const htmlFileName = 'e_persuratan_smk_assalaam_bandung';
+  let output;
+  try {
+    output = HtmlService.createHtmlOutputFromFile(htmlFileName);
+  } catch (err) {
+    output = HtmlService.createHtmlOutputFromFile('Index');
+  }
+
+  return output
+    .setTitle('E-Persuratan Sekolah — SMK Assalaam Bandung')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * Inisialisasi semua sheet & header kolom jika belum ada
+ */
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.SETTINGS, ['key', 'value']);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.TEMPLATES, [
+    'id', 'nama', 'nomorFormat', 'perihal', 'modeSiswa', 'lampiranJudul', 'body'
+  ]);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.STUDENTS, [
+    'id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ttl', 'ortu', 'alamat'
+  ]);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.GUKAR, [
+    'id', 'nip', 'nama', 'jk', 'jabatan', 'status', 'ttl', 'telepon', 'alamat'
+  ]);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.ARCHIVE, [
+    'id', 'nomorSurat', 'tanggalSurat', 'templateId', 'jenisSurat', 'perihal',
+    'lampiranHeader', 'modeSiswa', 'selectedSingleStudentId', 'selectedMultiStudentIds',
+    'multiStudentNotes', 'selectedSingleGukarId', 'selectedMultiGukarIds',
+    'multiGukarNotes', 'fieldValues', 'createdAt'
+  ]);
+
+  return { ok: true, message: 'Semua sheet berhasil diinisialisasi.' };
+}
+
+/**
+ * Mengambil seluruh data dari Google Sheets ke aplikasi frontend
+ */
+function getAllData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  setupSheets();
+
+  return {
+    settings: readSettingsObject_(ss.getSheetByName(SHEET_NAMES.SETTINGS)),
+    templates: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.TEMPLATES)),
+    students: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.STUDENTS)),
+    gukar: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.GUKAR)),
+    archive: readSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), [
+      'selectedMultiStudentIds', 'multiStudentNotes',
+      'selectedMultiGukarIds', 'multiGukarNotes', 'fieldValues'
+    ])
+  };
+}
+
+/**
+ * Menyimpan seluruh state aplikasi ke Google Sheets sekaligus
+ */
+function saveAllData(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    setupSheets();
+
+    if (payload.settings) {
+      saveSettingsObject_(ss.getSheetByName(SHEET_NAMES.SETTINGS), payload.settings);
+    }
+    if (Array.isArray(payload.templates)) {
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.TEMPLATES), payload.templates);
+    }
+    if (Array.isArray(payload.students)) {
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.STUDENTS), payload.students);
+    }
+    if (Array.isArray(payload.gukar)) {
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.GUKAR), payload.gukar);
+    }
+    if (Array.isArray(payload.archive)) {
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), payload.archive);
+    }
+
+    return { ok: true, savedAt: new Date().toISOString() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Menambahkan 1 arsip surat keluar & memperbarui nomor urut berikutnya
+ */
+function appendArchiveAndUpdateSeq(archiveEntry, nextSeq) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    setupSheets();
+
+    const archiveSheet = ss.getSheetByName(SHEET_NAMES.ARCHIVE);
+    const headers = archiveSheet.getRange(1, 1, 1, archiveSheet.getLastColumn()).getValues()[0];
+    const row = headers.map(h => serializeCell_(archiveEntry[h]));
+    archiveSheet.insertRowAfter(1);
+    archiveSheet.getRange(2, 1, 1, headers.length).setValues([row]);
+
+    if (nextSeq !== undefined && nextSeq !== null) {
+      const settingsSheet = ss.getSheetByName(SHEET_NAMES.SETTINGS);
+      const currentSettings = readSettingsObject_(settingsSheet);
+      currentSettings.nextSeq = Number(nextSeq);
+      saveSettingsObject_(settingsSheet, currentSettings);
+    }
+
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ==========================================
+// INTERNAL HELPERS
+// ==========================================
+
+function ensureSheetWithHeaders_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readSettingsObject_(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return {};
+  const values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+  const obj = {};
+  values.forEach(([k, v]) => {
+    if (!k) return;
+    if (k === 'nextSeq' || k === 'logoSize' || k === 'ttdSize' || k === 'ttdOffsetY') {
+      obj[k] = Number(v) || 0;
+    } else {
+      obj[k] = v;
+    }
+  });
+  return obj;
+}
+
+function saveSettingsObject_(sheet, settingsObj) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, 2).clearContent();
+  }
+  const rows = Object.keys(settingsObj).map(k => [k, serializeCell_(settingsObj[k])]);
+  if (rows.length > 0) {
+    sheet.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+}
+
+function readSheetObjects_(sheet, jsonFields = []) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return [];
+
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  const rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  const jsonSet = new Set(jsonFields);
+
+  return rows
+    .filter(r => r.some(cell => cell !== '' && cell !== null))
+    .map(r => {
+      const item = {};
+      headers.forEach((h, i) => {
+        const val = r[i];
+        if (jsonSet.has(h) && typeof val === 'string' && val.trim() !== '') {
+          try {
+            item[h] = JSON.parse(val);
+          } catch (e) {
+            item[h] = val;
+          }
+        } else {
+          item[h] = val;
+        }
+      });
+      return item;
+    });
+}
+
+function writeSheetObjects_(sheet, items) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol < 1) return;
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  }
+  if (!items || items.length === 0) return;
+
+  const rows = items.map(item => headers.map(h => serializeCell_(item[h])));
+  sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+}
+
+function serializeCell_(val) {
+  if (val === undefined || val === null) return '';
+  if (typeof val === 'object') return JSON.stringify(val);
+  return val;
+}
