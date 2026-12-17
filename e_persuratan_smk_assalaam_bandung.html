@@ -1984,7 +1984,8 @@ Wassalamu'alaikum Wr. Wb.`
         }
         appState.templates = savedTemplates ? JSON.parse(savedTemplates) : JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
         const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
-        if (sppdTpl && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
+        const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
+        if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
           appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
         }
         appState.students = savedStudents ? JSON.parse(savedStudents) : [];
@@ -4113,6 +4114,9 @@ Wassalamu'alaikum Wr. Wb.`
         return;
       }
       showConfirm('Hapus Template Surat?', 'Template yang dihapus tidak dapat dikembalikan.', () => {
+        if (id === 'tpl-sppd-lengkap') {
+          localStorage.setItem('ep_smk_assalaam_sppd_deleted_v1', '1');
+        }
         appState.templates = appState.templates.filter(t => t.id !== id);
         if (appState.selectedTemplateId === id) {
           appState.selectedTemplateId = appState.templates[0].id;
