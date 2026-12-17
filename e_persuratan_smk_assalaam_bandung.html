@@ -2001,6 +2001,59 @@ Wassalamu'alaikum Wr. Wb.`
         .join(' ');
     }
 
+    function formatNamaDanGelarEYD(rawName) {
+      const text = String(rawName || '').trim();
+      if (!text || text === '-') return text || '-';
+
+      const gelarMap = {
+        'prof': 'Prof.', 'dr': 'Dr.', 'drs': 'Drs.', 'dra': 'Dra.', 'ir': 'Ir.',
+        'h': 'H.', 'hj': 'Hj.', 'kh': 'K.H.', 'ust': 'Ust.',
+        'spd': 'S.Pd.', 'spdi': 'S.Pd.I.', 'skom': 'S.Kom.', 'st': 'S.T.', 'se': 'S.E.',
+        'sag': 'S.Ag.', 'ssi': 'S.Si.', 'ssos': 'S.Sos.', 'spsi': 'S.Psi.', 'sh': 'S.H.',
+        'ssn': 'S.Sn.', 'sikom': 'S.I.Kom.', 'strt': 'S.Tr.T.', 'strkom': 'S.Tr.Kom.',
+        'sp': 'S.P.', 'spt': 'S.Pt.', 'skel': 'S.Kel.', 'skep': 'S.Kep.', 'sfarm': 'S.Farm.',
+        'sgz': 'S.Gz.', 'sor': 'S.Or.', 'smat': 'S.Mat.', 'sstat': 'S.Stat.', 'ss': 'S.S.',
+        'mpd': 'M.Pd.', 'mpdi': 'M.Pd.I.', 'mt': 'M.T.', 'mkom': 'M.Kom.', 'mm': 'M.M.',
+        'msi': 'M.Si.', 'mh': 'M.H.', 'mag': 'M.Ag.', 'msc': 'M.Sc.', 'mba': 'M.B.A.',
+        'meng': 'M.Eng.', 'msn': 'M.Sn.', 'msos': 'M.Sos.', 'mpsi': 'M.Psi.',
+        'gr': 'Gr.', 'amd': 'A.Md.', 'amdkom': 'A.Md.Kom.', 'amdt': 'A.Md.T.',
+        'ama': 'A.Ma.', 'bsc': 'B.Sc.', 'ba': 'B.A.', 'phd': 'Ph.D.'
+      };
+
+      const normalized = text
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/\s+/g, ' ');
+
+      const formatToken = (token) => {
+        const trailingComma = token.endsWith(',') ? ',' : '';
+        const core = trailingComma ? token.slice(0, -1) : token;
+        const compact = core.replace(/\./g, '').toLowerCase();
+
+        if (gelarMap[compact] && (core.includes('.') || trailingComma || /^(prof|dr|drs|dra|ir|gr|spd|mpd|skom|mkom|st|mt|se|mm|ssi|msi|sag|sh|mh)$/i.test(compact))) {
+          return gelarMap[compact] + trailingComma;
+        }
+
+        // Tangani gelar bertitik lain yang tidak terdaftar di map (misal S.Pd.K. -> S.Pd.K.)
+        if (core.includes('.')) {
+          const formattedDotted = core
+            .split('.')
+            .map(part => {
+              if (!part) return '';
+              return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+            })
+            .join('.');
+          return formattedDotted + trailingComma;
+        }
+
+        // Kata nama biasa
+        const lower = core.toLowerCase();
+        if (lower === 'bin' || lower === 'binti') return lower + trailingComma;
+        return lower.replace(/(^|[-'])([a-z])/g, (_, p1, p2) => p1 + p2.toUpperCase()) + trailingComma;
+      };
+
+      return normalized.split(' ').map(formatToken).join(' ');
+    }
+
     function formatTanggalLahirEYD(raw) {
       const text = String(raw || '').trim();
       if (!text || text === '-') return '-';
@@ -3017,13 +3070,13 @@ Wassalamu'alaikum Wr. Wb.`
       if (tpl.modeSiswa === 'single-gukar') {
         const gk = appState.gukar.find(g => g.id === appState.selectedSingleGukarId);
         const gukarMap = gk ? {
-          NAMA_GUKAR: gk.nama,
+          NAMA_GUKAR: formatNamaDanGelarEYD(gk.nama),
           NIP_GUKAR: gk.nip,
-          JABATAN_GUKAR: gk.jabatan,
+          JABATAN_GUKAR: formatEYD(gk.jabatan),
           STATUS_GUKAR: gk.status,
-          TTL_GUKAR: gk.ttl || '-',
+          TTL_GUKAR: formatEYD(gk.ttl || '-'),
           HP_GUKAR: gk.telepon || '-',
-          ALAMAT_GUKAR: gk.alamat || '-'
+          ALAMAT_GUKAR: formatEYD(gk.alamat || '-')
         } : {
           NAMA_GUKAR: '[Pilih Guru/Karyawan]',
           NIP_GUKAR: '-',
@@ -3981,7 +4034,7 @@ Wassalamu'alaikum Wr. Wb.`
       tbody.innerHTML = filtered.map((g, idx) => `
         <tr class="hover:bg-slate-50/80 transition">
           <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
-          <td class="py-3 px-4 font-semibold text-slate-900">${(g.nama || '-').toUpperCase()}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${formatNamaDanGelarEYD(g.nama)}</td>
           <td class="py-3 px-4 text-xs text-slate-700">${formatEYD(g.jabatan || '-')}</td>
           <td class="py-3 px-4 text-right whitespace-nowrap">
             <button onclick="openGukarModal('${g.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
@@ -4037,7 +4090,7 @@ Wassalamu'alaikum Wr. Wb.`
         id: id || 'gk-' + Date.now(),
         nip: document.getElementById('gk-nip').value.trim(),
         status: document.getElementById('gk-status').value.trim().toUpperCase(),
-        nama: document.getElementById('gk-nama').value.trim().toUpperCase(),
+        nama: formatNamaDanGelarEYD(document.getElementById('gk-nama').value.trim()),
         jk: document.getElementById('gk-jk').value,
         jabatan: formatEYD(document.getElementById('gk-jabatan').value.trim()),
         ttl: formatEYD(document.getElementById('gk-ttl').value.trim()),
@@ -4107,7 +4160,7 @@ Wassalamu'alaikum Wr. Wb.`
           appState.gukar.unshift({
             id: 'gk-' + Date.now() + '-' + idx,
             nip: '-',
-            nama: clean[0].toUpperCase(),
+            nama: formatNamaDanGelarEYD(clean[0]),
             jk: 'L',
             jabatan: formatEYD(clean[1] || 'Guru'),
             status: 'GTY',
@@ -4120,7 +4173,7 @@ Wassalamu'alaikum Wr. Wb.`
           appState.gukar.unshift({
             id: 'gk-' + Date.now() + '-' + idx,
             nip: clean[0] || '-',
-            nama: clean[1].toUpperCase(),
+            nama: formatNamaDanGelarEYD(clean[1]),
             jk: (clean[2] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
             jabatan: formatEYD(clean[3] || 'Guru'),
             status: (clean[4] || 'GTY').toUpperCase(),
