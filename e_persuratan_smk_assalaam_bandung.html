@@ -1548,6 +1548,20 @@ Wassalamu'alaikum Wr. Wb.`
       return `${day} ${month} ${year}`;
     }
 
+    function formatIndonesianDateWithDay(isoDateStr) {
+      if (!isoDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoDateStr)) return isoDateStr;
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const [y, m, d] = isoDateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const dayName = days[dateObj.getDay()] || '';
+      return `${dayName}, ${formatIndonesianDate(isoDateStr)}`;
+    }
+
+    function isDatePlaceholder(key) {
+      if (/TEMPAT|TTL/.test(key)) return false;
+      return /(^|_)(TANGGAL|TGL)(_|$)/.test(key);
+    }
+
     function generateNomorSurat(formatStr, seqNum, isoDateStr) {
       const dateObj = isoDateStr ? new Date(isoDateStr) : new Date();
       const month = dateObj.getMonth() + 1;
@@ -2111,9 +2125,24 @@ Wassalamu'alaikum Wr. Wb.`
 
       container.innerHTML = customKeys.map(key => {
         if (!preserveExistingValues || appState.fieldValues[key] === undefined) {
-          appState.fieldValues[key] = getDefaultSampleValue(key);
+          appState.fieldValues[key] = isDatePlaceholder(key)
+            ? new Date().toISOString().split('T')[0]
+            : getDefaultSampleValue(key);
         }
-        const val = appState.fieldValues[key];
+        let val = appState.fieldValues[key];
+        if (isDatePlaceholder(key)) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+            val = new Date().toISOString().split('T')[0];
+            appState.fieldValues[key] = val;
+          }
+          return `
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">${humanizePlaceholder(key)}</label>
+              <input type="date" value="${val}" onchange="updateDynamicField('${key}', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-emerald-600 outline-none" />
+            </div>
+          `;
+        }
+
         const isMultiline = key.includes('ACARA') || key.includes('TUJUAN') || key.includes('ALAMAT') || val.includes('\n');
 
         if (isMultiline) {
@@ -2494,7 +2523,11 @@ Wassalamu'alaikum Wr. Wb.`
 
       // Custom Fields Data
       Object.entries(appState.fieldValues).forEach(([k, v]) => {
-        const safeVal = (v || `[${humanizePlaceholder(k)}]`).replace(/\n/g, '<br/>');
+        let displayVal = v;
+        if (isDatePlaceholder(k) && /^\d{4}-\d{2}-\d{2}$/.test(v || '')) {
+          displayVal = k.includes('HARI') ? formatIndonesianDateWithDay(v) : formatIndonesianDate(v);
+        }
+        const safeVal = (displayVal || `[${humanizePlaceholder(k)}]`).replace(/\n/g, '<br/>');
         resolvedBody = resolvedBody.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), safeVal);
       });
 
