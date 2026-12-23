@@ -624,6 +624,10 @@
               <i data-lucide="user-plus" class="w-4 h-4"></i>
               <span>Tambah Siswa</span>
             </button>
+            <button onclick="deleteAllSiswa()" class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Hapus Semua</span>
+            </button>
           </div>
         </div>
 
@@ -689,6 +693,10 @@
             <button onclick="openGukarModal()" class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
               <span>Tambah Gukar</span>
+            </button>
+            <button onclick="deleteAllGukar()" class="inline-flex items-center gap-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Hapus Semua</span>
             </button>
           </div>
         </div>
@@ -4442,6 +4450,28 @@ Wassalamu'alaikum Wr. Wb.`
       });
     }
 
+    function deleteAllSiswa() {
+      if (appState.students.length === 0) {
+        showToast('Data master siswa sudah kosong.', 'warning');
+        return;
+      }
+      showConfirm(
+        'Hapus Semua Data Siswa?',
+        `Seluruh ${appState.students.length} data siswa akan dihapus permanen dari Data Master Siswa.`,
+        () => {
+          appState.students = [];
+          appState.selectedSingleStudentId = '';
+          appState.selectedMultiStudentIds = [];
+          appState.multiStudentNotes = {};
+          persistState();
+          renderMasterSiswaTable();
+          populateSingleStudentSelect();
+          renderPreview();
+          showToast('Semua data siswa berhasil dihapus.');
+        }
+      );
+    }
+
     function openImportSiswaModal() {
       document.getElementById('import-paste-area').value = '';
       document.getElementById('import-siswa-modal').classList.remove('hidden');
@@ -4694,6 +4724,27 @@ Wassalamu'alaikum Wr. Wb.`
         renderMasterGukarTable();
         showToast('Data gukar dihapus.');
       });
+    }
+
+    function deleteAllGukar() {
+      if (appState.gukar.length === 0) {
+        showToast('Data master gukar sudah kosong.', 'warning');
+        return;
+      }
+      showConfirm(
+        'Hapus Semua Data Gukar?',
+        `Seluruh ${appState.gukar.length} data guru & karyawan akan dihapus permanen dari Data Master Gukar.`,
+        () => {
+          appState.gukar = [];
+          appState.selectedSingleGukarId = '';
+          appState.selectedMultiGukarIds = [];
+          appState.multiGukarNotes = {};
+          persistState();
+          renderMasterGukarTable();
+          renderPreview();
+          showToast('Semua data gukar berhasil dihapus.');
+        }
+      );
     }
 
     function openImportGukarModal() {
