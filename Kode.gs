@@ -242,7 +242,14 @@ function saveSettingsObject_(sheet, settingsObj) {
   if (lastRow > 1) {
     sheet.getRange(2, 1, lastRow - 1, 2).clearContent();
   }
-  const rows = Object.keys(settingsObj).map(k => [k, serializeCell_(settingsObj[k])]);
+  const rows = Object.keys(settingsObj).map(k => {
+    let val = serializeCell_(settingsObj[k]);
+    // Google Sheets membatasi maksimal 50.000 karakter per sel
+    if (typeof val === 'string' && val.length > 49000) {
+      val = '';
+    }
+    return [k, val];
+  });
   if (rows.length > 0) {
     sheet.getRange(2, 1, rows.length, 2).setValues(rows);
   }
