@@ -3908,7 +3908,7 @@ Wassalamu'alaikum Wr. Wb.`
         document.getElementById('tpl-lampiran-judul').value = tpl.lampiranJudul || '';
         document.getElementById('tpl-body').value = tpl.body;
         const isRich = /<(table|div|p|h[1-6]|ul|ol|section)\b/i.test(tpl.body);
-        setTemplateEditorMode(isRich ? 'visual' : 'code');
+        setTemplateEditorMode(isRich ? 'visual' : 'code', true);
       } else {
         document.getElementById('template-modal-title').textContent = 'Buat Template Surat Baru';
         document.getElementById('tpl-id').value = '';
@@ -3918,7 +3918,7 @@ Wassalamu'alaikum Wr. Wb.`
         document.getElementById('tpl-mode-siswa').value = 'single';
         document.getElementById('tpl-lampiran-judul').value = '';
         document.getElementById('tpl-body').value = `Yang bertanda tangan di bawah ini Kepala SMK Assalaam Bandung menerangkan bahwa:\n\nNama Lengkap : {{NAMA_SISWA}}\nNIPD / NISN : {{NIPD}} / {{NISN}}\nKelas : {{KELAS}}\n\nAdalah benar peserta didik aktif SMK Assalaam Bandung. Surat ini dibuat untuk keperluan {{KEPERLUAN}}.`;
-        setTemplateEditorMode('code');
+        setTemplateEditorMode('code', true);
       }
       updateSmartTemplateSuggestions();
       modal.classList.remove('hidden');
@@ -4064,7 +4064,7 @@ Wassalamu'alaikum Wr. Wb.`
         .trim();
     }
 
-    function setTemplateEditorMode(mode) {
+    function setTemplateEditorMode(mode, skipSync = false) {
       const visualEl = document.getElementById('tpl-visual-editor');
       const codeEl = document.getElementById('tpl-body');
       const toolbarEl = document.getElementById('tpl-visual-toolbar');
@@ -4079,7 +4079,7 @@ Wassalamu'alaikum Wr. Wb.`
         btnVisual.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer';
         btnCode.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
       } else {
-        if (currentTemplateEditorMode === 'visual' && !visualEl.classList.contains('hidden')) {
+        if (!skipSync && currentTemplateEditorMode === 'visual' && !visualEl.classList.contains('hidden')) {
           syncVisualToBody();
         }
         visualEl.classList.add('hidden');
