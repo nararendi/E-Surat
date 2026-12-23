@@ -3510,9 +3510,12 @@ Wassalamu'alaikum Wr. Wb.`
         const isRichHtmlPage = /<(table|div|p|h[1-6]|ul|ol|section)\b/i.test(trimmedPage);
         if (isRichHtmlPage) {
           const hasKopTag = /\{\{KOP_SURAT\}\}/.test(trimmedPage);
-          const kopBlock = hasKopTag ? `<div style="padding: 12mm 15mm 0 15mm;">${buildKopSuratHTML()}</div>` : '';
+          const noKop = /<!--\s*TANPA_KOP\s*-->/i.test(trimmedPage);
+          const showKop = !noKop && (pageIdx === 0 || hasKopTag);
+          const kopBlock = showKop ? `<div style="padding: 12mm 15mm 0 15mm;">${buildKopSuratHTML()}</div>` : '';
           let pageContentHTML = trimmedPage
             .replace(/\{\{KOP_SURAT\}\}/g, '')
+            .replace(/<!--\s*TANPA_KOP\s*-->/gi, '')
             .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate));
 
           pagesHTML += `
