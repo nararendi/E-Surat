@@ -1226,7 +1226,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Tipe Relasi Data Siswa</label>
-            <select id="tpl-mode-siswa" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none">
+            <select id="tpl-mode-siswa" onchange="updateSmartTemplateSuggestions()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-emerald-600 outline-none">
               <option value="single">Tunggal (Pilih 1 Siswa — Auto Biodata)</option>
               <option value="multi">Kolektif dengan Lampiran Tabel Siswa (Halaman 2)</option>
               <option value="single-gukar">Tunggal Gukar (Pilih 1 Guru/Karyawan — Auto Biodata)</option>
@@ -1264,23 +1264,16 @@
               <button type="button" onclick="insertVisualTable()" title="Sisipkan Tabel" class="px-2 py-1 text-[11px] font-medium bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded cursor-pointer">+ Tabel</button>
               <button type="button" onclick="insertPageBreakToEditor()" title="Pisah ke Halaman Baru" class="px-2 py-1 text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 rounded cursor-pointer">+ Halaman Baru</button>
             </div>
-            <div class="flex flex-wrap gap-1 items-center">
-              <span class="text-[10px] font-semibold text-slate-500 mr-1">Variabel:</span>
-              <button type="button" onclick="insertPlaceholderToEditor('{{KOP_SURAT}}')" class="text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-300 font-mono cursor-pointer">+KOP_SURAT</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{TTD_KEPSEK}}')" class="text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-300 font-mono cursor-pointer">+TTD_KEPSEK</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_SISWA}}')" class="text-[10px] bg-white hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono cursor-pointer">+NAMA_SISWA</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{KELAS}}')" class="text-[10px] bg-white hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono cursor-pointer">+KELAS</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{NAMA_GUKAR}}')" class="text-[10px] bg-teal-50 hover:bg-teal-100 text-teal-800 px-2 py-0.5 rounded border border-teal-300 font-mono cursor-pointer">+NAMA_GUKAR</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{JABATAN_GUKAR}}')" class="text-[10px] bg-teal-50 hover:bg-teal-100 text-teal-800 px-2 py-0.5 rounded border border-teal-300 font-mono cursor-pointer">+JABATAN_GUKAR</button>
-              <button type="button" onclick="insertPlaceholderToEditor('{{KEPERLUAN}}')" class="text-[10px] bg-white hover:bg-emerald-100 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-mono cursor-pointer">+KEPERLUAN</button>
+            <div id="tpl-smart-suggestions" class="space-y-1.5">
+              <!-- Dirender otomatis oleh updateSmartTemplateSuggestions() -->
             </div>
           </div>
 
           <!-- Visual WYSIWYG Editor -->
-          <div id="tpl-visual-editor" contenteditable="true" oninput="syncVisualToBody()" class="w-full min-h-[260px] max-h-[380px] overflow-y-auto rounded-b-xl border border-slate-300 bg-white p-4 text-sm font-serif leading-relaxed text-slate-900 focus:border-emerald-600 outline-none"></div>
+          <div id="tpl-visual-editor" contenteditable="true" oninput="syncVisualToBody(); updateSmartTemplateSuggestions();" class="w-full min-h-[260px] max-h-[380px] overflow-y-auto rounded-b-xl border border-slate-300 bg-white p-4 text-sm font-serif leading-relaxed text-slate-900 focus:border-emerald-600 outline-none"></div>
 
           <!-- Raw Text / HTML Editor -->
-          <textarea id="tpl-body" rows="11" class="hidden w-full rounded-b-xl border border-slate-300 p-3.5 text-xs sm:text-sm font-mono leading-relaxed focus:border-emerald-600 outline-none" placeholder="Tulis teks surat di sini..."></textarea>
+          <textarea id="tpl-body" rows="11" oninput="updateSmartTemplateSuggestions()" class="hidden w-full rounded-b-xl border border-slate-300 p-3.5 text-xs sm:text-sm font-mono leading-relaxed focus:border-emerald-600 outline-none" placeholder="Tulis teks surat di sini..."></textarea>
 
           <div class="flex flex-wrap items-center justify-between gap-2 mt-1.5">
             <p class="text-[11px] text-slate-500">Edit langsung seperti Word pada tab <strong>Editor Visual</strong>. Gunakan <code class="bg-slate-100 px-1 rounded">{{VARIABEL}}</code> untuk isian otomatis.</p>
@@ -2029,6 +2022,7 @@ Wassalamu'alaikum Wr. Wb.`
           appState.settings = parsedSettings ? { ...DEFAULT_SETTINGS, ...parsedSettings } : { ...DEFAULT_SETTINGS };
         }
         appState.templates = savedTemplates ? JSON.parse(savedTemplates) : JSON.parse(JSON.stringify(DEFAULT_TEMPLATES));
+        appState.templates = appState.templates.map((t, idx) => ({ ...t, id: t.id || `tpl-init-${idx}-${Date.now()}` }));
         const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
         const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
         if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
@@ -2159,7 +2153,7 @@ Wassalamu'alaikum Wr. Wb.`
         }
         let needCloudPush = false;
         if (hasRemoteTemplates) {
-          appState.templates = remoteData.templates;
+          appState.templates = remoteData.templates.map((t, idx) => ({ ...t, id: t.id || `tpl-gs-${idx}-${Date.now()}` }));
           const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
           const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
           if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
@@ -3264,6 +3258,20 @@ Wassalamu'alaikum Wr. Wb.`
       `;
     }
 
+    function htmlToCleanLetterText(htmlStr) {
+      return String(htmlStr || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+        .replace(/<(p|div|h[1-6]|li)[^>]*>/gi, '')
+        .replace(/<\/?(strong|b|em|i|u|span)[^>]*>/gi, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
+
     function formatBodyTextToHTML(rawText, stripTopMeta = false) {
       // Pisahkan per baris, format layaknya penata letak surat resmi Indonesia
       const lines = rawText.replace(/\r\n/g, '\n').split('\n');
@@ -3348,6 +3356,9 @@ Wassalamu'alaikum Wr. Wb.`
         if (isKvLine) {
           inAddressBlock = false;
           kvBuffer.push({ label: labelCandidate, value: valueCandidate });
+        } else if (trimmed === '' && kvBuffer.length > 0) {
+          // Abaikan baris kosong tunggal di antara baris Label : Value agar tetap sejajar 1 tabel
+          return;
         } else {
           flushKvBuffer();
           if (trimmed === '') {
@@ -3507,8 +3518,8 @@ Wassalamu'alaikum Wr. Wb.`
         const trimmedPage = rawPage.trim();
         if (!trimmedPage && pageIdx > 0) return;
 
-        const isRichHtmlPage = /<(table|div|p|h[1-6]|ul|ol|section)\b/i.test(trimmedPage);
-        if (isRichHtmlPage) {
+        const isCustomLayoutHtml = /<(table)\b/i.test(trimmedPage) || /style\s*=/i.test(trimmedPage) || /\{\{TTD_KEPSEK\}\}/i.test(trimmedPage);
+        if (isCustomLayoutHtml) {
           const hasKopTag = /\{\{KOP_SURAT\}\}/.test(trimmedPage);
           const noKop = /<!--\s*TANPA_KOP\s*-->/i.test(trimmedPage);
           const showKop = !noKop && (pageIdx === 0 || hasKopTag);
@@ -3518,18 +3529,26 @@ Wassalamu'alaikum Wr. Wb.`
             .replace(/<!--\s*TANPA_KOP\s*-->/gi, '')
             .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate));
 
+          const hasCustomSig = /\{\{TTD_KEPSEK\}\}|Kepala\s+Sekolah|Yang\s+melakukan|DOKUMENTASI|<!--\s*TANPA_TTD\s*-->/i.test(trimmedPage);
+          const autoSig = (pageIdx === rawPages.length - 1 && !hasCustomSig) ? buildSignatureBlockHTML(formattedDate) : '';
+
           pagesHTML += `
             <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
               ${kopBlock}
               <div style="padding: ${marginV}mm ${marginH}mm;">
                 ${pageContentHTML}
+                ${autoSig}
               </div>
             </div>
           `;
           return;
         }
 
-        const firstBodyLine = (trimmedPage.split('\n').find(l => l.trim() !== '') || '').trim();
+        const plainPage = /<(p|div|h[1-6]|br|strong|b|em|i|u|span)\b/i.test(trimmedPage)
+          ? htmlToCleanLetterText(trimmedPage)
+          : trimmedPage;
+
+        const firstBodyLine = (plainPage.split('\n').find(l => l.trim() !== '') || '').trim();
         const hasCenteredHeader =
           firstBodyLine === firstBodyLine.toUpperCase() &&
           firstBodyLine.length > 5 &&
@@ -3567,7 +3586,7 @@ Wassalamu'alaikum Wr. Wb.`
             <div style="padding: ${marginV}mm ${marginH}mm;">
               ${letterMetaHeaderHTML}
               <div class="letter-body">
-                ${formatBodyTextToHTML(trimmedPage, pageIdx === 0 && !hasCenteredHeader)}
+                ${formatBodyTextToHTML(plainPage, pageIdx === 0 && !hasCenteredHeader)}
               </div>
               ${pageIdx === rawPages.length - 1 ? buildSignatureBlockHTML(formattedDate) : ''}
             </div>
@@ -3901,7 +3920,123 @@ Wassalamu'alaikum Wr. Wb.`
         document.getElementById('tpl-body').value = `Yang bertanda tangan di bawah ini Kepala SMK Assalaam Bandung menerangkan bahwa:\n\nNama Lengkap : {{NAMA_SISWA}}\nNIPD / NISN : {{NIPD}} / {{NISN}}\nKelas : {{KELAS}}\n\nAdalah benar peserta didik aktif SMK Assalaam Bandung. Surat ini dibuat untuk keperluan {{KEPERLUAN}}.`;
         setTemplateEditorMode('code');
       }
+      updateSmartTemplateSuggestions();
       modal.classList.remove('hidden');
+    }
+
+    function updateSmartTemplateSuggestions() {
+      const box = document.getElementById('tpl-smart-suggestions');
+      if (!box) return;
+
+      if (currentTemplateEditorMode === 'visual') {
+        syncVisualToBody();
+      }
+      const mode = document.getElementById('tpl-mode-siswa')?.value || 'single';
+      const rawBody = document.getElementById('tpl-body')?.value || '';
+      const plainText = /<(table|div|p|h[1-6]|br)\b/i.test(rawBody) ? htmlToCleanLetterText(rawBody) : rawBody;
+
+      // 1. Rekomendasi variabel sesuai mode surat
+      const siswaChips = [
+        '{{NAMA_SISWA}}', '{{NIPD}}', '{{NISN}}', '{{KELAS}}',
+        '{{TTL}}', '{{JENIS_KELAMIN}}', '{{NAMA_ORTU}}', '{{ALAMAT}}'
+      ];
+      const gukarChips = [
+        '{{NAMA_GUKAR}}', '{{NIP_GUKAR}}', '{{JABATAN_GUKAR}}',
+        '{{STATUS_GUKAR}}', '{{TTL_GUKAR}}', '{{HP_GUKAR}}', '{{ALAMAT_GUKAR}}'
+      ];
+      const umumChips = [
+        '{{KEPERLUAN}}', '{{NAMA_KEGIATAN}}', '{{HARI_TANGGAL}}',
+        '{{WAKTU}}', '{{TEMPAT}}', '{{TUJUAN_SURAT}}', '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}'
+      ];
+
+      let primaryLabel = 'Rekomendasi Variabel';
+      let primaryChips = umumChips;
+      let chipClass = 'bg-white hover:bg-emerald-100 text-slate-700 border-slate-300';
+
+      if (mode === 'single') {
+        primaryLabel = 'Rekomendasi Siswa (Auto-Fill):';
+        primaryChips = [...siswaChips, '{{KEPERLUAN}}', '{{TAHUN_AJARAN}}'];
+        chipClass = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300';
+      } else if (mode === 'single-gukar') {
+        primaryLabel = 'Rekomendasi Gukar (Auto-Fill):';
+        primaryChips = [...gukarChips, '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}', '{{KEPERLUAN}}'];
+        chipClass = 'bg-teal-50 hover:bg-teal-100 text-teal-900 border-teal-300';
+      } else if (mode === 'multi' || mode === 'multi-gukar') {
+        primaryLabel = 'Rekomendasi Surat Kolektif:';
+        primaryChips = ['{{NAMA_KEGIATAN}}', '{{PENYELENGGARA}}', '{{HARI_TANGGAL}}', '{{WAKTU}}', '{{TEMPAT}}'];
+        chipClass = 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300';
+      } else {
+        primaryLabel = 'Rekomendasi Surat Umum:';
+        primaryChips = umumChips;
+      }
+
+      // 2. Deteksi isian yang belum rapi: [teks], ...., atau "Label :" kosong
+      const bracketMatches = plainText.match(/\[[^\]]{2,60}\]/g) || [];
+      const dotMatches = plainText.match(/\.{4,}|_{4,}/g) || [];
+      const emptyColonLines = plainText.split('\n').filter(l => {
+        const t = l.trim();
+        return /^[^:]{2,35}:\s*$/.test(t) && !/^(Nomor|No|Lampiran|Perihal|Hal)\s*:$/i.test(t);
+      });
+      const unmappedCount = bracketMatches.length + dotMatches.length + emptyColonLines.length;
+
+      // 3. Deteksi variabel {{...}} yang sudah aktif di surat
+      const usedVars = extractPlaceholders(rawBody);
+      const autoVars = usedVars.filter(k =>
+        SYSTEM_AUTO_KEYS.includes(k) ||
+        (mode === 'single' && STUDENT_AUTO_KEYS.includes(k)) ||
+        (mode === 'single-gukar' && GUKAR_AUTO_KEYS.includes(k))
+      );
+      const manualVars = usedVars.filter(k => !autoVars.includes(k));
+
+      const smartAlertHTML = unmappedCount > 0 ? `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-950">
+          <span>Terdeteksi <strong>${unmappedCount}</strong> isian mentah (<code class="bg-white px-1 rounded">[...]</code> / titik-titik / titik dua kosong) yang belum jadi variabel otomatis.</span>
+          <button type="button" onclick="autoFixTemplatePlaceholders()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-2.5 py-1 rounded-md transition cursor-pointer shrink-0">
+            ✨ Konversi Otomatis ke {{VARIABEL}}
+          </button>
+        </div>
+      ` : '';
+
+      const detectedSummaryHTML = usedVars.length > 0 ? `
+        <div class="flex flex-wrap items-center gap-1.5 text-[10px] pt-0.5">
+          <span class="font-semibold text-slate-500">Terdeteksi:</span>
+          ${autoVars.map(v => `<span class="bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded font-mono" title="Terisi otomatis dari Data Master/Sistem">⚡ ${v}</span>`).join('')}
+          ${manualVars.map(v => `<span class="bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded font-mono" title="Muncul sebagai kolom isian di form Buat Surat">✏️ ${v}</span>`).join('')}
+        </div>
+      ` : '';
+
+      box.innerHTML = `
+        <div class="flex flex-wrap gap-1 items-center">
+          <span class="text-[10px] font-bold text-slate-600 mr-1">${primaryLabel}</span>
+          ${primaryChips.map(tag => `
+            <button type="button" onclick="insertPlaceholderToEditor('${tag}')" class="text-[10px] ${chipClass} px-2 py-0.5 rounded border font-mono cursor-pointer transition">+${tag.replace(/\{\{|\}\}/g, '')}</button>
+          `).join('')}
+        </div>
+        ${smartAlertHTML}
+        ${detectedSummaryHTML}
+      `;
+    }
+
+    function autoFixTemplatePlaceholders() {
+      if (currentTemplateEditorMode === 'visual') {
+        syncVisualToBody();
+      }
+      const mode = document.getElementById('tpl-mode-siswa')?.value || 'single';
+      const rawBody = document.getElementById('tpl-body').value;
+      const plain = /<(table|div|p|h[1-6]|br)\b/i.test(rawBody) && !/<(table)\b/i.test(rawBody) && !/style\s*=/i.test(rawBody)
+        ? htmlToCleanLetterText(rawBody)
+        : rawBody;
+
+      const parsed = parseUploadedLetterToTemplate(plain, document.getElementById('tpl-nama').value || 'Surat');
+      if (parsed.modeSiswa !== 'none' && mode === 'none') {
+        document.getElementById('tpl-mode-siswa').value = parsed.modeSiswa;
+      }
+      document.getElementById('tpl-body').value = parsed.body;
+      if (currentTemplateEditorMode === 'visual') {
+        document.getElementById('tpl-visual-editor').innerHTML = bodyToVisualHTML(parsed.body);
+      }
+      updateSmartTemplateSuggestions();
+      showToast('Isian berhasil dikonversi otomatis ke format {{VARIABEL}}!');
     }
 
     let currentTemplateEditorMode = 'visual';
@@ -4011,6 +4146,7 @@ Wassalamu'alaikum Wr. Wb.`
       document.getElementById('tpl-mode-siswa').value = sppd.modeSiswa;
       document.getElementById('tpl-body').value = sppd.body;
       setTemplateEditorMode('visual');
+      updateSmartTemplateSuggestions();
       showToast('Contoh template SPPD 5 halaman berhasil dimuat ke editor!');
     }
 
@@ -4080,6 +4216,7 @@ Wassalamu'alaikum Wr. Wb.`
 
         document.getElementById('tpl-body').value = parsed.body;
         setTemplateEditorMode(/<(table|div|p|h[1-6]|ul|ol|section)\b/i.test(parsed.body) ? 'visual' : 'code');
+        updateSmartTemplateSuggestions();
         showToast('File Word berhasil dibaca! Periksa variabel {{...}} lalu klik Simpan Template.');
       } catch (err) {
         console.error(err);
@@ -4131,9 +4268,19 @@ Wassalamu'alaikum Wr. Wb.`
       for (let i = 0; i < lines.length; i++) {
         let line = lines[i];
 
-        // Konversi [VAR] menjadi {{VAR}}
-        line = line.replace(/\[([A-Za-z0-9_\s]{2,30})\]/g, (_, inner) => {
-          return `{{${inner.trim().toUpperCase().replace(/\s+/g, '_')}}}`;
+        // Konversi [VAR] atau [Isian Panjang] menjadi {{VAR}} yang sesuai
+        line = line.replace(/\[([^\]]{2,60})\]/g, (_, inner) => {
+          const low = inner.toLowerCase();
+          if (low.includes('nama sekolah')) return '{{NAMA_SEKOLAH}}';
+          if (low.includes('alamat') && low.includes('sekolah')) return appState.settings.alamat || '{{ALAMAT_SEKOLAH}}';
+          if (low.includes('nama lengkap guru') || low.includes('nama guru')) return '{{NAMA_GUKAR}}';
+          if (low.includes('nama lengkap siswa') || low.includes('nama siswa')) return '{{NAMA_SISWA}}';
+          if (low.includes('nuptk') || low.includes('nomor induk pegawai')) return '{{NIP_GUKAR}}';
+          if (low.includes('tempat, tanggal lahir') || low.includes('ttl')) return modeSiswa.includes('gukar') ? '{{TTL_GUKAR}}' : '{{TTL}}';
+          if (low.includes('mata pelajaran') || low.includes('guru kelas')) return '{{JABATAN_GUKAR}}';
+          if (low.includes('pns') || low.includes('pppk') || low.includes('tetap yayasan')) return '{{STATUS_GUKAR}}';
+          const key = inner.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+          return `{{${key || 'ISIAN'}}}`;
         });
 
         // Deteksi judul surat huruf kapital di awal
@@ -4221,6 +4368,7 @@ Wassalamu'alaikum Wr. Wb.`
         visualEl.focus();
         document.execCommand('insertText', false, tag);
         syncVisualToBody();
+        updateSmartTemplateSuggestions();
         return;
       }
       const textarea = document.getElementById('tpl-body');
@@ -4230,6 +4378,7 @@ Wassalamu'alaikum Wr. Wb.`
       textarea.value = text.substring(0, start) + tag + text.substring(end);
       textarea.focus();
       textarea.selectionStart = textarea.selectionEnd = start + tag.length;
+      updateSmartTemplateSuggestions();
     }
 
     function saveTemplateForm(e) {
