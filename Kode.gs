@@ -202,6 +202,15 @@ function ensureSheetWithHeaders_(ss, name, headers) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else {
+    const lastCol = Math.max(sheet.getLastColumn(), 1);
+    const existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim());
+    const missing = headers.filter(h => !existing.includes(h));
+    if (missing.length > 0) {
+      const startCol = existing.filter(Boolean).length + 1;
+      sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
+      sheet.getRange(1, startCol, 1, missing.length).setFontWeight('bold');
+    }
   }
   return sheet;
 }
@@ -215,6 +224,12 @@ function readSettingsObject_(sheet) {
     if (!k) return;
     if (k === 'nextSeq' || k === 'logoSize' || k === 'ttdSize' || k === 'ttdOffsetY') {
       obj[k] = Number(v) || 0;
+    } else if (k === 'customVariables' && typeof v === 'string') {
+      try {
+        obj[k] = v.trim() ? JSON.parse(v) : [];
+      } catch (e) {
+        obj[k] = [];
+      }
     } else {
       obj[k] = v;
     }
