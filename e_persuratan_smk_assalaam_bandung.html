@@ -553,41 +553,25 @@
           </div>
         </div>
 
-        <!-- Info Variabel Bantuan -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6">
-          <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Panduan Variabel Otomatis (Placeholder)</span>
-          </h3>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-emerald-950">
-            <div>
-              <p class="font-semibold mb-1">Variabel Biodata Siswa (Tipe Siswa Tunggal):</p>
-              <div class="flex flex-wrap gap-1.5 font-mono text-[11px] mb-2">
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NAMA_SISWA}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NIPD}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NISN}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{KELAS}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{TTL}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{NAMA_ORTU}}</span>
-                <span class="bg-white border border-emerald-300 px-2 py-0.5 rounded">{{ALAMAT}}</span>
-              </div>
-              <p class="font-semibold mb-1">Variabel Biodata Gukar (Tipe Gukar Tunggal):</p>
-              <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{NAMA_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{NIP_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{JABATAN_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{STATUS_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{TTL_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{HP_GUKAR}}</span>
-                <span class="bg-white border border-teal-300 px-2 py-0.5 rounded">{{ALAMAT_GUKAR}}</span>
-              </div>
+        <!-- Index Variabel Otomatis (Source Data Master Siswa, Gukar & Custom) -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Index Variabel Otomatis (Klik untuk Salin)</span>
+            </h3>
+            <div class="flex items-center gap-2">
+              <input type="text" id="new-custom-var-name" placeholder="NAMA_VARIABEL_BARU" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-mono uppercase focus:border-emerald-600 outline-none w-44" />
+              <input type="text" id="new-custom-var-default" placeholder="Nilai default (opsional)" class="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs focus:border-emerald-600 outline-none w-40 hidden sm:block" />
+              <button type="button" onclick="addCustomVariable()" class="inline-flex items-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Variabel</span>
+              </button>
             </div>
-            <div>
-              <p class="font-semibold mb-1">Variabel Custom Bebas (Otomatis jadi kolom input form):</p>
-              <p class="text-emerald-800 leading-relaxed">
-                Tulis nama variabel huruf kapital dengan garis bawah, contoh: <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{KEPERLUAN}}</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{TUJUAN_SURAT}}</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{NAMA_KEGIATAN}}</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{HARI_TANGGAL}}</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{WAKTU}}</code>, <code class="bg-white px-1.5 py-0.5 rounded border border-emerald-300">{{TEMPAT}}</code>.
-              </p>
-            </div>
+          </div>
+
+          <div id="variable-index-container" class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs text-emerald-950">
+            <!-- Dirender otomatis oleh renderVariableIndex() -->
           </div>
         </div>
 
@@ -2457,6 +2441,10 @@ Wassalamu'alaikum Wr. Wb.`
     }
 
     function getDefaultSampleValue(key) {
+      const customList = Array.isArray(appState.settings.customVariables) ? appState.settings.customVariables : [];
+      const customFound = customList.find(v => v.key === key);
+      if (customFound && customFound.defaultValue) return customFound.defaultValue;
+
       const defaults = {
         TAHUN_AJARAN: '2026/2027',
         KEPERLUAN: 'Persyaratan Pendaftaran Beasiswa Pendidikan / Administrasi',
@@ -2477,10 +2465,17 @@ Wassalamu'alaikum Wr. Wb.`
 
     const STUDENT_AUTO_KEYS = [
       'NAMA_SISWA', 'NAMA_LENGKAP', 'NIPD', 'NIS', 'NISN', 'KELAS',
-      'KOMPETENSI_KEAHLIAN', 'TTL', 'TEMPAT_TANGGAL_LAHIR', 'JENIS_KELAMIN',
-      'JK', 'NAMA_ORTU', 'NAMA_ORANG_TUA', 'ALAMAT'
+      'KOMPETENSI_KEAHLIAN', 'TEMPAT_LAHIR_SISWA', 'TANGGAL_LAHIR_SISWA',
+      'TTL', 'TEMPAT_TANGGAL_LAHIR', 'JENIS_KELAMIN', 'JK', 'JK_SISWA',
+      'NAMA_ORTU', 'NAMA_ORANG_TUA', 'ALAMAT'
     ];
-    const GUKAR_AUTO_KEYS = ['NAMA_GUKAR', 'NIP_GUKAR', 'JABATAN_GUKAR', 'STATUS_GUKAR', 'TTL_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'];
+    const GUKAR_AUTO_KEYS = [
+      'NAMA_GUKAR', 'NUPTK', 'NIP_GUKAR', 'JK_GUKAR',
+      'TEMPAT_LAHIR_GUKAR', 'TANGGAL_LAHIR_GUKAR', 'TTL_GUKAR',
+      'STATUS_KEPEGAWAIAN', 'STATUS_GUKAR', 'JENIS_PTK', 'JABATAN_GUKAR',
+      'AGAMA_GUKAR', 'ALAMAT_JALAN_GUKAR', 'RT_GUKAR', 'RW_GUKAR',
+      'DESA_GUKAR', 'KECAMATAN_GUKAR', 'KODE_POS_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'
+    ];
     const SYSTEM_AUTO_KEYS = [
       'NOMOR_SURAT', 'KOP_SURAT', 'TTD_KEPSEK', 'TANGGAL_SURAT',
       'NAMA_KEPSEK', 'JABATAN_KEPSEK', 'NIP_KEPSEK', 'KOTA_SURAT', 'NAMA_SEKOLAH'
@@ -2515,7 +2510,10 @@ Wassalamu'alaikum Wr. Wb.`
         backdrop.classList.add('hidden');
       }
 
-      if (tabId === 'template-surat') renderTemplateList();
+      if (tabId === 'template-surat') {
+        renderVariableIndex();
+        renderTemplateList();
+      }
       if (tabId === 'master-siswa') renderMasterSiswaTable();
       if (tabId === 'master-gukar') renderMasterGukarTable();
       if (tabId === 'arsip-surat') renderArsipTable();
@@ -3426,9 +3424,13 @@ Wassalamu'alaikum Wr. Wb.`
         const st = appState.students.find(s => s.id === appState.selectedSingleStudentId);
         const jkText = st ? (st.jk === 'P' ? 'Perempuan' : 'Laki-laki') : '-';
         let formattedTTL = '-';
+        let tempatLahirSiswa = '-';
+        let tglLahirSiswa = '-';
         if (st) {
           const ttlParts = splitStudentTTL(st);
-          formattedTTL = [formatEYD(ttlParts.tempat), formatTanggalLahirEYD(ttlParts.tglLahir)]
+          tempatLahirSiswa = formatEYD(ttlParts.tempat) || '-';
+          tglLahirSiswa = formatTanggalLahirEYD(ttlParts.tglLahir) || '-';
+          formattedTTL = [tempatLahirSiswa, tglLahirSiswa]
             .filter(v => v && v !== '-')
             .join(', ') || st.ttl || '-';
         }
@@ -3440,13 +3442,16 @@ Wassalamu'alaikum Wr. Wb.`
           NISN: formatNISN(st.nisn),
           KELAS: formatEYD(st.kelas, true),
           KOMPETENSI_KEAHLIAN: formatEYD(st.kelas, true),
+          TEMPAT_LAHIR_SISWA: tempatLahirSiswa,
+          TANGGAL_LAHIR_SISWA: tglLahirSiswa,
           TTL: formattedTTL,
           TEMPAT_TANGGAL_LAHIR: formattedTTL,
           JENIS_KELAMIN: jkText,
           JK: jkText,
-          NAMA_ORTU: st.ortu,
-          NAMA_ORANG_TUA: st.ortu,
-          ALAMAT: st.alamat
+          JK_SISWA: jkText,
+          NAMA_ORTU: formatEYD(st.ortu || '-'),
+          NAMA_ORANG_TUA: formatEYD(st.ortu || '-'),
+          ALAMAT: formatEYD(st.alamat || '-')
         } : {
           NAMA_SISWA: '[Pilih Siswa]',
           NAMA_LENGKAP: '[Pilih Siswa]',
@@ -3455,10 +3460,13 @@ Wassalamu'alaikum Wr. Wb.`
           NISN: '-',
           KELAS: '-',
           KOMPETENSI_KEAHLIAN: '-',
+          TEMPAT_LAHIR_SISWA: '-',
+          TANGGAL_LAHIR_SISWA: '-',
           TTL: '-',
           TEMPAT_TANGGAL_LAHIR: '-',
           JENIS_KELAMIN: '-',
           JK: '-',
+          JK_SISWA: '-',
           NAMA_ORTU: '-',
           NAMA_ORANG_TUA: '-',
           ALAMAT: '-'
@@ -3472,23 +3480,66 @@ Wassalamu'alaikum Wr. Wb.`
       // Single Gukar Data
       if (tpl.modeSiswa === 'single-gukar') {
         const gk = appState.gukar.find(g => g.id === appState.selectedSingleGukarId);
-        const gukarMap = gk ? {
-          NAMA_GUKAR: formatNamaDanGelarEYD(gk.nama),
-          NIP_GUKAR: gk.nip,
-          JABATAN_GUKAR: formatEYD(gk.jabatan),
-          STATUS_GUKAR: gk.status,
-          TTL_GUKAR: formatEYD(gk.ttl || '-'),
-          HP_GUKAR: formatNoHP(gk.telepon || '-'),
-          ALAMAT_GUKAR: formatEYD(gk.alamat || '-')
-        } : {
-          NAMA_GUKAR: '[Pilih Guru/Karyawan]',
-          NIP_GUKAR: '-',
-          JABATAN_GUKAR: '-',
-          STATUS_GUKAR: '-',
-          TTL_GUKAR: '-',
-          HP_GUKAR: '-',
-          ALAMAT_GUKAR: '-'
-        };
+        let gukarMap;
+        if (gk) {
+          const nuptkVal = String(gk.nuptk || gk.nip || '-').trim() || '-';
+          const jkGukar = gk.jk === 'P' ? 'Perempuan' : 'Laki-laki';
+          const tempatGk = formatEYD(gk.tempatLahir || (gk.ttl ? gk.ttl.split(',')[0] : '') || '-');
+          const tglGk = formatTanggalLahirEYD(gk.tglLahir || (gk.ttl && gk.ttl.includes(',') ? gk.ttl.split(',').slice(1).join(',') : '') || '-');
+          const ttlGk = [tempatGk, tglGk].filter(v => v && v !== '-').join(', ') || '-';
+          const jenisPtkVal = formatEYD(gk.jenisPtk || gk.jabatan || '-');
+          const alamatJlnGk = formatEYD(gk.alamatJalan || gk.alamat || '-');
+          const desaGk = formatEYD(gk.desa || '');
+          const kecGk = formatEYD(gk.kecamatan || '');
+          const alamatLengkapGk = [alamatJlnGk, gk.rt ? `RT ${gk.rt}` : '', gk.rw ? `RW ${gk.rw}` : '', desaGk, kecGk, gk.kodePos || '']
+            .filter(v => v && v !== '-')
+            .join(', ') || '-';
+          gukarMap = {
+            NAMA_GUKAR: formatNamaDanGelarEYD(gk.nama),
+            NUPTK: nuptkVal,
+            NIP_GUKAR: nuptkVal,
+            JK_GUKAR: jkGukar,
+            TEMPAT_LAHIR_GUKAR: tempatGk,
+            TANGGAL_LAHIR_GUKAR: tglGk,
+            TTL_GUKAR: ttlGk,
+            STATUS_KEPEGAWAIAN: gk.status || '-',
+            STATUS_GUKAR: gk.status || '-',
+            JENIS_PTK: jenisPtkVal,
+            JABATAN_GUKAR: jenisPtkVal,
+            AGAMA_GUKAR: formatEYD(gk.agama || '-'),
+            ALAMAT_JALAN_GUKAR: alamatJlnGk,
+            RT_GUKAR: gk.rt || '-',
+            RW_GUKAR: gk.rw || '-',
+            DESA_GUKAR: desaGk || '-',
+            KECAMATAN_GUKAR: kecGk || '-',
+            KODE_POS_GUKAR: gk.kodePos || '-',
+            HP_GUKAR: formatNoHP(gk.telepon || '-'),
+            ALAMAT_GUKAR: alamatLengkapGk
+          };
+        } else {
+          gukarMap = {
+            NAMA_GUKAR: '[Pilih Guru/Karyawan]',
+            NUPTK: '-',
+            NIP_GUKAR: '-',
+            JK_GUKAR: '-',
+            TEMPAT_LAHIR_GUKAR: '-',
+            TANGGAL_LAHIR_GUKAR: '-',
+            TTL_GUKAR: '-',
+            STATUS_KEPEGAWAIAN: '-',
+            STATUS_GUKAR: '-',
+            JENIS_PTK: '-',
+            JABATAN_GUKAR: '-',
+            AGAMA_GUKAR: '-',
+            ALAMAT_JALAN_GUKAR: '-',
+            RT_GUKAR: '-',
+            RW_GUKAR: '-',
+            DESA_GUKAR: '-',
+            KECAMATAN_GUKAR: '-',
+            KODE_POS_GUKAR: '-',
+            HP_GUKAR: '-',
+            ALAMAT_GUKAR: '-'
+          };
+        }
 
         Object.entries(gukarMap).forEach(([k, v]) => {
           resolvedBody = resolvedBody.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), v);
@@ -3836,8 +3887,123 @@ Wassalamu'alaikum Wr. Wb.`
     }
 
     // ==========================================
-    // 8. TAB 2: KELOLA TEMPLATE SURAT
+    // 8. TAB 2: KELOLA TEMPLATE SURAT & INDEX VARIABEL
     // ==========================================
+    function renderVariableIndex() {
+      const container = document.getElementById('variable-index-container');
+      if (!container) return;
+
+      const siswaVars = [
+        'NAMA_SISWA', 'NIPD', 'NISN', 'JK_SISWA', 'KELAS',
+        'TEMPAT_LAHIR_SISWA', 'TANGGAL_LAHIR_SISWA', 'TTL', 'NAMA_ORTU', 'ALAMAT'
+      ];
+      const gukarVars = [
+        'NAMA_GUKAR', 'NUPTK', 'JK_GUKAR', 'TEMPAT_LAHIR_GUKAR', 'TANGGAL_LAHIR_GUKAR',
+        'TTL_GUKAR', 'STATUS_KEPEGAWAIAN', 'JENIS_PTK', 'AGAMA_GUKAR',
+        'ALAMAT_JALAN_GUKAR', 'RT_GUKAR', 'RW_GUKAR', 'DESA_GUKAR', 'KECAMATAN_GUKAR', 'KODE_POS_GUKAR'
+      ];
+      const defaultCustomVars = [
+        'KEPERLUAN', 'TUJUAN_SURAT', 'NAMA_KEGIATAN', 'HARI_TANGGAL', 'WAKTU', 'TEMPAT'
+      ];
+      const userCustomVars = Array.isArray(appState.settings.customVariables)
+        ? appState.settings.customVariables
+        : [];
+
+      const renderCopyBtn = (key, cls) => `
+        <button type="button" onclick="copyVariableTag('{{${key}}}')" title="Klik untuk salin {{${key}}}" class="${cls} px-2 py-0.5 rounded font-mono text-[11px] transition cursor-pointer">
+          {{${key}}}
+        </button>
+      `;
+
+      container.innerHTML = `
+        <div class="bg-white/70 border border-emerald-200 rounded-xl p-3">
+          <p class="font-bold text-emerald-900 mb-1.5">Data Master Siswa (${siswaVars.length}):</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${siswaVars.map(v => renderCopyBtn(v, 'bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900')).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white/70 border border-teal-200 rounded-xl p-3">
+          <p class="font-bold text-teal-900 mb-1.5">Data Master Gukar (${gukarVars.length}):</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${gukarVars.map(v => renderCopyBtn(v, 'bg-white hover:bg-teal-100 border border-teal-300 text-teal-900')).join('')}
+          </div>
+        </div>
+
+        <div class="bg-white/70 border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-800 mb-1.5">Variabel Custom (${defaultCustomVars.length + userCustomVars.length}):</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${defaultCustomVars.map(v => renderCopyBtn(v, 'bg-white hover:bg-slate-100 border border-slate-300 text-slate-800')).join('')}
+            ${userCustomVars.map(v => `
+              <span class="inline-flex items-center bg-amber-50 border border-amber-300 rounded overflow-hidden">
+                <button type="button" onclick="copyVariableTag('{{${v.key}}}')" title="${v.defaultValue ? 'Default: ' + v.defaultValue : 'Klik untuk salin'}" class="px-2 py-0.5 font-mono text-[11px] text-amber-950 hover:bg-amber-100 cursor-pointer">{{${v.key}}}</button>
+                <button type="button" onclick="deleteCustomVariable('${v.key}')" title="Hapus variabel" class="px-1.5 py-0.5 text-rose-600 hover:bg-rose-100 text-[10px] font-bold cursor-pointer">×</button>
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function copyVariableTag(tag) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tag).then(() => {
+          showToast(`Variabel ${tag} disalin!`);
+        }).catch(() => {
+          showToast(`Variabel: ${tag}`);
+        });
+      } else {
+        showToast(`Variabel: ${tag}`);
+      }
+    }
+
+    function addCustomVariable() {
+      const nameInput = document.getElementById('new-custom-var-name');
+      const defInput = document.getElementById('new-custom-var-default');
+      const cleanKey = (nameInput.value || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+
+      if (!cleanKey) {
+        showToast('Masukkan nama variabel terlebih dahulu (contoh: NAMA_PERUSAHAAN).', 'warning');
+        nameInput.focus();
+        return;
+      }
+
+      if (STUDENT_AUTO_KEYS.includes(cleanKey) || GUKAR_AUTO_KEYS.includes(cleanKey) || SYSTEM_AUTO_KEYS.includes(cleanKey)) {
+        showToast(`Variabel {{${cleanKey}}} sudah ada sebagai variabel otomatis.`, 'warning');
+        return;
+      }
+
+      if (!Array.isArray(appState.settings.customVariables)) {
+        appState.settings.customVariables = [];
+      }
+      if (appState.settings.customVariables.some(v => v.key === cleanKey)) {
+        showToast(`Variabel {{${cleanKey}}} sudah ada di daftar.`, 'warning');
+        return;
+      }
+
+      appState.settings.customVariables.push({
+        key: cleanKey,
+        defaultValue: (defInput.value || '').trim()
+      });
+      nameInput.value = '';
+      defInput.value = '';
+      persistState();
+      renderVariableIndex();
+      showToast(`Variabel {{${cleanKey}}} berhasil ditambahkan!`);
+    }
+
+    function deleteCustomVariable(key) {
+      if (!Array.isArray(appState.settings.customVariables)) return;
+      appState.settings.customVariables = appState.settings.customVariables.filter(v => v.key !== key);
+      persistState();
+      renderVariableIndex();
+      showToast(`Variabel {{${key}}} dihapus.`);
+    }
+
     function renderTemplateList() {
       const grid = document.getElementById('template-list-grid');
       grid.innerHTML = appState.templates.map(tpl => {
@@ -3935,18 +4101,23 @@ Wassalamu'alaikum Wr. Wb.`
       const rawBody = document.getElementById('tpl-body')?.value || '';
       const plainText = /<(table|div|p|h[1-6]|br)\b/i.test(rawBody) ? htmlToCleanLetterText(rawBody) : rawBody;
 
-      // 1. Rekomendasi variabel sesuai mode surat
+      // 1. Rekomendasi variabel sesuai mode surat + custom variables
+      const userCustomTags = (Array.isArray(appState.settings.customVariables) ? appState.settings.customVariables : [])
+        .map(v => `{{${v.key}}}`);
       const siswaChips = [
-        '{{NAMA_SISWA}}', '{{NIPD}}', '{{NISN}}', '{{KELAS}}',
-        '{{TTL}}', '{{JENIS_KELAMIN}}', '{{NAMA_ORTU}}', '{{ALAMAT}}'
+        '{{NAMA_SISWA}}', '{{NIPD}}', '{{NISN}}', '{{JK_SISWA}}', '{{KELAS}}',
+        '{{TEMPAT_LAHIR_SISWA}}', '{{TANGGAL_LAHIR_SISWA}}', '{{TTL}}', '{{NAMA_ORTU}}', '{{ALAMAT}}'
       ];
       const gukarChips = [
-        '{{NAMA_GUKAR}}', '{{NIP_GUKAR}}', '{{JABATAN_GUKAR}}',
-        '{{STATUS_GUKAR}}', '{{TTL_GUKAR}}', '{{HP_GUKAR}}', '{{ALAMAT_GUKAR}}'
+        '{{NAMA_GUKAR}}', '{{NUPTK}}', '{{JK_GUKAR}}',
+        '{{TEMPAT_LAHIR_GUKAR}}', '{{TANGGAL_LAHIR_GUKAR}}', '{{TTL_GUKAR}}',
+        '{{STATUS_KEPEGAWAIAN}}', '{{JENIS_PTK}}', '{{AGAMA_GUKAR}}',
+        '{{ALAMAT_JALAN_GUKAR}}', '{{DESA_GUKAR}}', '{{KECAMATAN_GUKAR}}'
       ];
       const umumChips = [
         '{{KEPERLUAN}}', '{{NAMA_KEGIATAN}}', '{{HARI_TANGGAL}}',
-        '{{WAKTU}}', '{{TEMPAT}}', '{{TUJUAN_SURAT}}', '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}'
+        '{{WAKTU}}', '{{TEMPAT}}', '{{TUJUAN_SURAT}}', '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}',
+        ...userCustomTags
       ];
 
       let primaryLabel = 'Rekomendasi Variabel';
@@ -3955,15 +4126,15 @@ Wassalamu'alaikum Wr. Wb.`
 
       if (mode === 'single') {
         primaryLabel = 'Rekomendasi Siswa (Auto-Fill):';
-        primaryChips = [...siswaChips, '{{KEPERLUAN}}', '{{TAHUN_AJARAN}}'];
+        primaryChips = [...siswaChips, '{{KEPERLUAN}}', '{{TAHUN_AJARAN}}', ...userCustomTags];
         chipClass = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300';
       } else if (mode === 'single-gukar') {
         primaryLabel = 'Rekomendasi Gukar (Auto-Fill):';
-        primaryChips = [...gukarChips, '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}', '{{KEPERLUAN}}'];
+        primaryChips = [...gukarChips, '{{NAMA_KEPSEK}}', '{{NAMA_SEKOLAH}}', '{{KEPERLUAN}}', ...userCustomTags];
         chipClass = 'bg-teal-50 hover:bg-teal-100 text-teal-900 border-teal-300';
       } else if (mode === 'multi' || mode === 'multi-gukar') {
         primaryLabel = 'Rekomendasi Surat Kolektif:';
-        primaryChips = ['{{NAMA_KEGIATAN}}', '{{PENYELENGGARA}}', '{{HARI_TANGGAL}}', '{{WAKTU}}', '{{TEMPAT}}'];
+        primaryChips = ['{{NAMA_KEGIATAN}}', '{{PENYELENGGARA}}', '{{HARI_TANGGAL}}', '{{WAKTU}}', '{{TEMPAT}}', ...userCustomTags];
         chipClass = 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300';
       } else {
         primaryLabel = 'Rekomendasi Surat Umum:';
