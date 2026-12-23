@@ -88,7 +88,9 @@ function setupSheets() {
     'id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ttl', 'ortu', 'alamat'
   ]);
   ensureSheetWithHeaders_(ss, SHEET_NAMES.GUKAR, [
-    'id', 'nip', 'nama', 'jk', 'jabatan', 'status', 'ttl', 'telepon', 'alamat'
+    'id', 'nama', 'nuptk', 'jk', 'tempatLahir', 'tglLahir', 'status',
+    'jenisPtk', 'agama', 'alamatJalan', 'rt', 'rw', 'desa', 'kecamatan', 'kodePos',
+    'nip', 'jabatan', 'ttl', 'telepon', 'alamat'
   ]);
   ensureSheetWithHeaders_(ss, SHEET_NAMES.ARCHIVE, [
     'id', 'nomorSurat', 'tanggalSurat', 'templateId', 'jenisSurat', 'perihal',
@@ -273,7 +275,7 @@ function writeSheetObjects_(sheet, items) {
 
   const rows = items.map(item => headers.map(h => serializeCell_(item[h])));
   const range = sheet.getRange(2, 1, rows.length, headers.length);
-  const textHeaders = new Set(['nipd', 'nisn', 'nip', 'telepon', 'username', 'password', 'nomorSurat']);
+  const textHeaders = new Set(['nipd', 'nisn', 'nip', 'nuptk', 'kodePos', 'telepon', 'username', 'password', 'nomorSurat']);
   headers.forEach((h, colIdx) => {
     if (textHeaders.has(h)) {
       sheet.getRange(2, colIdx + 1, rows.length, 1).setNumberFormat('@');

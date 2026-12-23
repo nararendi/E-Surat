@@ -709,11 +709,23 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                  <th class="py-3.5 px-4 w-16">No</th>
-                  <th class="py-3.5 px-4">Nama Lengkap</th>
-                  <th class="py-3.5 px-4">Jabatan / Tugas</th>
-                  <th class="py-3.5 px-4 text-right">Aksi</th>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider whitespace-nowrap">
+                  <th class="py-3.5 px-3">No</th>
+                  <th class="py-3.5 px-3">Nama</th>
+                  <th class="py-3.5 px-3">NUPTK</th>
+                  <th class="py-3.5 px-3 text-center">JK</th>
+                  <th class="py-3.5 px-3">Tempat Lahir</th>
+                  <th class="py-3.5 px-3">Tanggal Lahir</th>
+                  <th class="py-3.5 px-3">Status Kepegawaian</th>
+                  <th class="py-3.5 px-3">Jenis PTK</th>
+                  <th class="py-3.5 px-3">Agama</th>
+                  <th class="py-3.5 px-3">Alamat Jalan</th>
+                  <th class="py-3.5 px-3 text-center">RT</th>
+                  <th class="py-3.5 px-3 text-center">RW</th>
+                  <th class="py-3.5 px-3">Desa/Kelurahan</th>
+                  <th class="py-3.5 px-3">Kecamatan</th>
+                  <th class="py-3.5 px-3">Kode Pos</th>
+                  <th class="py-3.5 px-3 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="master-gukar-tbody" class="divide-y divide-slate-100 text-sm">
@@ -1499,12 +1511,12 @@
 
       <p class="text-xs text-slate-600 mb-2 leading-relaxed">
         Atau salin (Copy & Paste) baris data guru/karyawan dari Excel dengan urutan kolom:<br/>
-        <span class="font-mono font-semibold text-blue-800 bg-blue-50 px-2 py-0.5 rounded inline-block mt-1">
-          Nama Lengkap [Tab] Jabatan / Tugas
+        <span class="font-mono font-semibold text-blue-800 bg-blue-50 px-2 py-0.5 rounded inline-block mt-1 text-[11px]">
+          No [Tab] Nama [Tab] NUPTK [Tab] JK [Tab] Tempat Lahir [Tab] Tanggal Lahir [Tab] Status Kepegawaian [Tab] Jenis PTK [Tab] Agama [Tab] Alamat Jalan [Tab] RT [Tab] RW [Tab] Desa/Kelurahan [Tab] Kecamatan [Tab] Kode Pos
         </span>
       </p>
 
-      <textarea id="import-gukar-paste-area" rows="6" placeholder="Drs. Ahmad Hidayat, M.Pd.	Guru Produktif RPL" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:border-blue-600 outline-none"></textarea>
+      <textarea id="import-gukar-paste-area" rows="6" placeholder="1	Abdul Rohman Firdaus, S.T.	3255775676130043	L	Bandung	23 September 1997	GTY/PTY	Guru	Islam	Kp. Sindang Palay			Cangkuang Kulon	Kec. Dayeuhkolot	" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono focus:border-blue-600 outline-none"></textarea>
 
       <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-200">
         <button type="button" onclick="closeImportGukarModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
@@ -4566,16 +4578,38 @@ Wassalamu'alaikum Wr. Wb.`
         .sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' }));
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-sm">Belum ada data guru & karyawan. Klik "Tambah Gukar" atau "Impor Excel".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="16" class="py-8 text-center text-slate-400 text-sm">Belum ada data guru & karyawan. Klik "Tambah Gukar" atau "Impor Excel".</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((g, idx) => `
-        <tr class="hover:bg-slate-50/80 transition">
-          <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
-          <td class="py-3 px-4 font-semibold text-slate-900">${formatNamaDanGelarEYD(g.nama)}</td>
-          <td class="py-3 px-4 text-xs text-slate-700">${formatEYD(g.jabatan || '-')}</td>
-          <td class="py-3 px-4 text-right whitespace-nowrap">
+      tbody.innerHTML = filtered.map((g, idx) => {
+        const nuptkVal = String(g.nuptk || g.nip || '').trim() || '-';
+        const tempatVal = formatEYD(g.tempatLahir || (g.ttl ? g.ttl.split(',')[0] : '') || '-');
+        const tglVal = formatTanggalLahirEYD(g.tglLahir || (g.ttl && g.ttl.includes(',') ? g.ttl.split(',').slice(1).join(',') : '') || '-');
+        const jenisPtkVal = formatEYD(g.jenisPtk || g.jabatan || '-');
+        const alamatJln = formatEYD(g.alamatJalan || g.alamat || '-');
+        return `
+        <tr class="hover:bg-slate-50/80 transition whitespace-nowrap">
+          <td class="py-3 px-3 text-slate-500">${idx + 1}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900">${formatNamaDanGelarEYD(g.nama)}</td>
+          <td class="py-3 px-3 font-mono text-xs text-slate-700">${nuptkVal}</td>
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block w-6 h-6 leading-6 rounded-full text-xs font-bold ${g.jk === 'P' ? 'bg-pink-100 text-pink-800' : 'bg-blue-100 text-blue-800'}">${g.jk || 'L'}</span>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-700">${tempatVal}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${tglVal}</td>
+          <td class="py-3 px-3 text-xs">
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200">${g.status || '-'}</span>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-700">${jenisPtkVal}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${formatEYD(g.agama || '-')}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 max-w-[200px] truncate" title="${alamatJln.replace(/"/g, '&quot;')}">${alamatJln}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 text-center">${g.rt || '-'}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 text-center">${g.rw || '-'}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${formatEYD(g.desa || '-')}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${formatEYD(g.kecamatan || '-')}</td>
+          <td class="py-3 px-3 font-mono text-xs text-slate-600">${g.kodePos || '-'}</td>
+          <td class="py-3 px-3 text-right">
             <button onclick="openGukarModal('${g.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit">
               <i data-lucide="pencil" class="w-4 h-4"></i>
             </button>
@@ -4584,7 +4618,8 @@ Wassalamu'alaikum Wr. Wb.`
             </button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
       lucide.createIcons();
     }
 
@@ -4675,13 +4710,19 @@ Wassalamu'alaikum Wr. Wb.`
         return;
       }
       const rows = [
-        ['NAMA LENGKAP', 'JABATAN / TUGAS'],
-        ['Drs. Ahmad Hidayat, M.Pd.', 'Guru Produktif RPL']
+        ['No', 'Nama', 'NUPTK', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Status Kepegawaian', 'Jenis PTK', 'Agama', 'Alamat Jalan', 'RT', 'RW', 'Desa/Kelurahan', 'Kecamatan', 'Kode Pos'],
+        [1, 'Abdul Rohman Firdaus, S.T.', '3255775676130043', 'L', 'Bandung', '23 September 1997', 'GTY/PTY', 'Guru', 'Islam', 'Kp. Sindang Palay', '', '', 'Cangkuang Kulon', 'Kec. Dayeuhkolot', '']
       ];
       const ws = XLSX.utils.aoa_to_sheet(rows);
-      ws['!cols'] = [{ wch: 32 }, { wch: 30 }];
+      if (ws['C2']) { ws['C2'].t = 's'; ws['C2'].z = '@'; }
+      if (ws['O2']) { ws['O2'].t = 's'; ws['O2'].z = '@'; }
+      ws['!cols'] = [
+        { wch: 5 }, { wch: 30 }, { wch: 20, z: '@' }, { wch: 5 }, { wch: 15 },
+        { wch: 18 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 28 },
+        { wch: 5 }, { wch: 5 }, { wch: 18 }, { wch: 20 }, { wch: 10, z: '@' }
+      ];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Template_Gukar');
+      XLSX.utils.book_append_sheet(wb, ws, 'Daftar guru');
       XLSX.writeFile(wb, 'Template_Data_Gukar_SMK_Assalaam.xlsx');
       showToast('Template Excel Gukar berhasil diunduh!');
     }
@@ -4690,35 +4731,57 @@ Wassalamu'alaikum Wr. Wb.`
       let addedCount = 0;
       rows.forEach((cols, idx) => {
         const clean = cols.map(c => String(c ?? '').trim());
-        if (clean.length === 0 || !clean[0]) return;
-        if (idx === 0 && (clean[0].toLowerCase().includes('nama') || clean[0].toLowerCase().includes('nip'))) {
+        if (clean.length === 0) return;
+        const firstLower = clean[0].toLowerCase();
+        const secondLower = (clean[1] || '').toLowerCase();
+        if (idx === 0 && (firstLower === 'no' || firstLower.includes('nama') || secondLower === 'nama')) {
           return;
         }
-        // Dukung format 2 kolom (Nama Lengkap, Jabatan) maupun format lama 8 kolom
-        if (clean.length <= 3) {
+
+        // Format 15 kolom sesuai Excel "Daftar guru"
+        if (clean.length >= 6 && clean[1]) {
+          const tempatLahir = formatEYD(clean[4] || '-');
+          const tglLahir = formatTanggalLahirEYD(clean[5] || '-');
+          const alamatJalan = formatEYD(clean[9] || '-');
+          const desa = formatEYD(clean[12] || '');
+          const kecamatan = formatEYD(clean[13] || '');
+          const nuptk = clean[2] || '-';
+          const jenisPtk = formatEYD(clean[7] || 'Guru');
+          appState.gukar.unshift({
+            id: 'gk-' + Date.now() + '-' + idx,
+            nama: formatNamaDanGelarEYD(clean[1]),
+            nuptk,
+            nip: nuptk,
+            jk: (clean[3] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
+            tempatLahir,
+            tglLahir,
+            ttl: [tempatLahir, tglLahir].filter(v => v && v !== '-').join(', '),
+            status: clean[6] || 'GTY/PTY',
+            jenisPtk,
+            jabatan: jenisPtk,
+            agama: formatEYD(clean[8] || 'Islam'),
+            alamatJalan,
+            rt: clean[10] || '',
+            rw: clean[11] || '',
+            desa,
+            kecamatan,
+            kodePos: clean[14] || '',
+            alamat: [alamatJalan, desa, kecamatan].filter(v => v && v !== '-').join(', ') || '-'
+          });
+          addedCount++;
+        } else if (clean.length <= 3 && clean[0]) {
           appState.gukar.unshift({
             id: 'gk-' + Date.now() + '-' + idx,
             nip: '-',
+            nuptk: '-',
             nama: formatNamaDanGelarEYD(clean[0]),
             jk: 'L',
             jabatan: formatEYD(clean[1] || 'Guru'),
-            status: 'GTY',
+            jenisPtk: formatEYD(clean[1] || 'Guru'),
+            status: 'GTY/PTY',
             ttl: '-',
             telepon: '-',
             alamat: '-'
-          });
-          addedCount++;
-        } else if (clean[1]) {
-          appState.gukar.unshift({
-            id: 'gk-' + Date.now() + '-' + idx,
-            nip: clean[0] || '-',
-            nama: formatNamaDanGelarEYD(clean[1]),
-            jk: (clean[2] || 'L').toUpperCase().startsWith('P') ? 'P' : 'L',
-            jabatan: formatEYD(clean[3] || 'Guru'),
-            status: (clean[4] || 'GTY').toUpperCase(),
-            ttl: formatEYD(clean[5] || '-'),
-            telepon: clean[6] || '-',
-            alamat: formatEYD(clean[7] || '-')
           });
           addedCount++;
         }
