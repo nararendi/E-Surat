@@ -889,7 +889,11 @@
                     <label class="block text-xs font-bold text-slate-800">Gambar TTD / TTD + Stempel Digital</label>
                     <p class="text-[11px] text-slate-500">Disarankan PNG transparan agar menyatu rapi dengan teks surat</p>
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-toggle-ttd-active" onclick="toggleTtdActiveStatus()" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition cursor-pointer">
+                      <span id="ttd-active-dot" class="w-2 h-2 rounded-full"></span>
+                      <span id="ttd-active-label">Aktif</span>
+                    </button>
                     <label class="cursor-pointer inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition shadow-2xs">
                       <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
                       <span>Upload TTD</span>
@@ -897,7 +901,7 @@
                     </label>
                     <button type="button" id="btn-reset-ttd" onclick="resetUploadedAsset('ttd')" class="hidden inline-flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-600 border border-slate-300 hover:border-rose-300 text-xs font-medium px-2.5 py-1.5 rounded-xl transition">
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      <span>Default</span>
+                      <span>Hapus</span>
                     </button>
                   </div>
                 </div>
@@ -5475,14 +5479,43 @@ Wassalamu'alaikum Wr. Wb.`
 
       const ttdBox = document.getElementById('ttd-preview-box');
       const resetTtdBtn = document.getElementById('btn-reset-ttd');
+      const toggleTtdBtn = document.getElementById('btn-toggle-ttd-active');
+      const isTtdEnabled = document.getElementById('cfg-ttd-mode').value === 'digital';
       if (tempUploadedAssets.ttdDataUrl) {
-        ttdBox.innerHTML = `<img src="${tempUploadedAssets.ttdDataUrl}" alt="Preview TTD" class="max-w-full max-h-full object-contain" />`;
+        ttdBox.innerHTML = `<img src="${tempUploadedAssets.ttdDataUrl}" alt="Preview TTD" class="max-w-full max-h-full object-contain ${isTtdEnabled ? '' : 'opacity-35 grayscale'}" />`;
         resetTtdBtn.classList.remove('hidden');
+        if (toggleTtdBtn) {
+          toggleTtdBtn.classList.remove('hidden');
+          const dot = document.getElementById('ttd-active-dot');
+          const lbl = document.getElementById('ttd-active-label');
+          if (isTtdEnabled) {
+            toggleTtdBtn.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 transition cursor-pointer';
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+            lbl.textContent = 'TTD Aktif (Enable)';
+          } else {
+            toggleTtdBtn.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200 transition cursor-pointer';
+            dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            lbl.textContent = 'TTD Nonaktif (Disable)';
+          }
+        }
       } else {
         ttdBox.innerHTML = `<span class="text-[11px] text-slate-400 text-center leading-tight">Belum ada TTD (Kosong)</span>`;
         resetTtdBtn.classList.add('hidden');
+        if (toggleTtdBtn) toggleTtdBtn.classList.add('hidden');
       }
       lucide.createIcons();
+    }
+
+    function toggleTtdActiveStatus() {
+      const modeSel = document.getElementById('cfg-ttd-mode');
+      const nextMode = modeSel.value === 'digital' ? 'basah' : 'digital';
+      modeSel.value = nextMode;
+      appState.settings.ttdMode = nextMode;
+      appState.settings.ttdDataUrl = tempUploadedAssets.ttdDataUrl;
+      persistState();
+      toggleTtdUploadPanel();
+      renderPreview();
+      showToast(nextMode === 'digital' ? 'TTD Digital diaktifkan pada surat.' : 'TTD Digital dinonaktifkan sementara (gambar tetap tersimpan).');
     }
 
     function updateAssetSliderLabel(type) {
@@ -5502,10 +5535,11 @@ Wassalamu'alaikum Wr. Wb.`
       const mode = document.getElementById('cfg-ttd-mode').value;
       const box = document.getElementById('ttd-upload-box');
       if (mode === 'digital') {
-        box.classList.remove('opacity-50', 'pointer-events-none');
+        box.classList.remove('opacity-75');
       } else {
-        box.classList.add('opacity-50', 'pointer-events-none');
+        box.classList.add('opacity-75');
       }
+      renderSettingsAssetPreviews();
     }
 
     function handleImageUpload(event, assetType) {
