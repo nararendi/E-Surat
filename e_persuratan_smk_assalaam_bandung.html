@@ -2039,7 +2039,8 @@ Wassalamu'alaikum Wr. Wb.`
         if (!Array.isArray(appState.users) || appState.users.length === 0) {
           appState.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
         }
-        appState.currentUser = savedAuth ? JSON.parse(savedAuth) : null;
+        appState.currentUser = null;
+        localStorage.removeItem(STORAGE_KEYS.AUTH);
       } catch (e) {
         console.error('Gagal memuat localStorage:', e);
         appState.settings = { ...DEFAULT_SETTINGS };
