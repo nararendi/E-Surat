@@ -1254,7 +1254,7 @@
           </div>
 
           <!-- Visual WYSIWYG Editor -->
-          <div id="tpl-visual-editor" contenteditable="true" oninput="syncVisualToBody(); updateSmartTemplateSuggestions();" class="w-full min-h-[260px] max-h-[380px] overflow-y-auto rounded-b-xl border border-slate-300 bg-white p-4 text-sm font-serif leading-relaxed text-slate-900 focus:border-emerald-600 outline-none"></div>
+          <div id="tpl-visual-editor" contenteditable="true" onpaste="handleVisualEditorPaste(event)" oninput="syncVisualToBody(); updateSmartTemplateSuggestions();" class="w-full min-h-[260px] max-h-[380px] overflow-y-auto rounded-b-xl border border-slate-300 bg-white p-4 text-sm font-times leading-relaxed text-slate-900 focus:border-emerald-600 outline-none"></div>
 
           <!-- Raw Text / HTML Editor -->
           <textarea id="tpl-body" rows="11" oninput="updateSmartTemplateSuggestions()" class="hidden w-full rounded-b-xl border border-slate-300 p-3.5 text-xs sm:text-sm font-mono leading-relaxed focus:border-emerald-600 outline-none" placeholder="Tulis teks surat di sini..."></textarea>
@@ -4242,6 +4242,10 @@ Wassalamu'alaikum Wr. Wb.`
       const btnVisual = document.getElementById('btn-tpl-mode-visual');
       const btnCode = document.getElementById('btn-tpl-mode-code');
 
+      const fontClass = (appState.previewFont || appState.settings.fontFamily) === 'arial' ? 'font-arial' : 'font-times';
+      visualEl.classList.remove('font-times', 'font-arial', 'font-serif');
+      visualEl.classList.add(fontClass);
+
       if (mode === 'visual') {
         visualEl.innerHTML = bodyToVisualHTML(codeEl.value);
         visualEl.classList.remove('hidden');
@@ -4260,6 +4264,39 @@ Wassalamu'alaikum Wr. Wb.`
         btnVisual.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
       }
       currentTemplateEditorMode = mode;
+    }
+
+    function handleVisualEditorPaste(e) {
+      e.preventDefault();
+      const clipboard = e.clipboardData || window.clipboardData;
+      if (!clipboard) return;
+
+      const htmlData = clipboard.getData('text/html') || '';
+      const plainData = clipboard.getData('text/plain') || '';
+
+      // Jika hasil copy mengandung tabel Word/Excel, bersihkan semua font/warna bawaan agar ikut font template
+      if (/<table\b/i.test(htmlData)) {
+        const temp = document.createElement('div');
+        temp.innerHTML = htmlData;
+        temp.querySelectorAll('style, meta, link, xml, o\\:p').forEach(el => el.remove());
+        temp.querySelectorAll('*').forEach(el => {
+          el.removeAttribute('class');
+          el.style.fontFamily = '';
+          el.style.fontSize = '';
+          el.style.color = '';
+          el.style.backgroundColor = '';
+          el.style.background = '';
+          if (el.tagName === 'FONT') {
+            el.replaceWith(...el.childNodes);
+          }
+        });
+        document.execCommand('insertHTML', false, temp.innerHTML);
+      } else {
+        document.execCommand('insertText', false, plainData);
+      }
+
+      syncVisualToBody();
+      updateSmartTemplateSuggestions();
     }
 
     function execVisualCmd(cmd) {
