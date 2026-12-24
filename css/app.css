@@ -1,0 +1,290 @@
+/* ==========================================
+   E-PERSURATAN SMK ASSALAAM BANDUNG - STYLES
+   Modern UI, Micro-Interactions & Print Engine
+   ========================================== */
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Keyframes */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Tab Entrance Animation */
+.tab-section:not(.hidden) {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Toast Animation */
+#toast-container > div {
+  animation: toastSlideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Modal Pop-In */
+#confirm-modal:not(.hidden) > div,
+#preview-modal:not(.hidden) > #preview-modal-dialog,
+#template-modal:not(.hidden) > div,
+#siswa-modal:not(.hidden) > div,
+#import-siswa-modal:not(.hidden) > div,
+#gukar-modal:not(.hidden) > div,
+#import-gukar-modal:not(.hidden) > div,
+#seq-modal:not(.hidden) > div,
+#archive-edit-modal:not(.hidden) > div,
+#user-modal:not(.hidden) > div {
+  animation: modalPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Interactive Buttons & Micro-interactions */
+button,
+label.cursor-pointer {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.2s ease,
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease,
+              opacity 0.2s ease;
+}
+
+button:not(:disabled):hover,
+label.cursor-pointer:hover {
+  transform: translateY(-1px);
+}
+
+button:not(:disabled):active,
+label.cursor-pointer:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Sidebar Navigation Smooth Hover */
+.nav-btn {
+  position: relative;
+  overflow: hidden;
+}
+.nav-btn:hover {
+  transform: translateX(3px);
+}
+.nav-btn:active {
+  transform: translateX(1px) scale(0.98);
+}
+
+/* Modern Animated Inputs, Selects & Textareas */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease,
+              background-color 0.2s ease,
+              transform 0.15s ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):hover,
+select:hover,
+textarea:hover {
+  border-color: #94a3b8;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
+select:focus,
+textarea:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3.5px rgba(16, 185, 129, 0.16);
+  transform: translateY(-0.5px);
+}
+
+/* Card Subtle Hover Elevation */
+.app-card-elevate {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.22s ease,
+              border-color 0.22s ease;
+}
+.app-card-elevate:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.1), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+}
+
+/* Table Row Hover */
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* Login Card Entrance */
+#login-screen:not(.hidden) > div {
+  animation: modalPopIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Kertas Preview Styling */
+.paper-sheet {
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  margin: 0 auto 24px auto;
+  position: relative;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.paper-f4 {
+  width: 215mm;
+  min-height: 330mm;
+}
+
+.paper-a4 {
+  width: 210mm;
+  min-height: 297mm;
+}
+
+.font-times {
+  font-family: 'Times New Roman', Times, serif;
+}
+
+.font-arial {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Kop Surat Garis Ganda Resmi */
+.kop-divider {
+  border-top: 3px solid #1d4ed8;
+  border-bottom: 1px solid #1d4ed8;
+  height: 5px;
+  margin-top: 6px;
+  margin-bottom: 0;
+}
+
+/* Tabel Lampiran Resmi */
+.lampiran-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  margin-bottom: 16px;
+}
+.lampiran-table th,
+.lampiran-table td {
+  border: 1px solid #000000;
+  padding: 6px 8px;
+  font-size: 0.92em;
+}
+.lampiran-table th {
+  background-color: #f3f4f6;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* PRINT MEDIA QUERY: Bersih tanpa UI aplikasi */
+@media print {
+  @page {
+    margin: 0;
+  }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #preview-modal {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  #preview-modal-dialog {
+    display: block !important;
+    max-width: none !important;
+    width: 100% !important;
+    height: auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  #print-area-wrapper {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  #preview-zoom-container {
+    transform: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  .paper-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+    page-break-after: always;
+  }
+  .paper-sheet:last-child {
+    page-break-after: auto;
+  }
+  .lampiran-table th {
+    background-color: #e5e7eb !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .kop-divider {
+    border-top-color: #1d4ed8 !important;
+    border-bottom-color: #1d4ed8 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -1145,6 +1145,10 @@
             <button type="button" onmousedown="event.preventDefault(); formatPreviewSelection('bold')" class="px-2 py-1 rounded-lg text-xs font-bold bg-white hover:bg-emerald-700 hover:text-white text-slate-700 border border-slate-200 transition cursor-pointer" title="Tebalkan kalimat yang diblok (Bold)">B</button>
             <button type="button" onmousedown="event.preventDefault(); formatPreviewSelection('italic')" class="px-2 py-1 rounded-lg text-xs italic font-serif bg-white hover:bg-emerald-700 hover:text-white text-slate-700 border border-slate-200 transition cursor-pointer" title="Miringkan kalimat yang diblok (Italic)">I</button>
             <button type="button" onmousedown="event.preventDefault(); formatPreviewSelection('underline')" class="px-2 py-1 rounded-lg text-xs underline bg-white hover:bg-emerald-700 hover:text-white text-slate-700 border border-slate-200 transition cursor-pointer" title="Garis bawahi kalimat yang diblok">U</button>
+            <button type="button" id="btn-preview-edit-mode" onclick="togglePreviewEditMode()" class="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-emerald-700 hover:text-white text-slate-700 border border-slate-200 transition cursor-pointer" title="Aktifkan/nonaktifkan edit teks langsung di lembar surat">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+              <span>Edit Langsung</span>
+            </button>
           </div>
         </div>
 
@@ -2004,6 +2008,7 @@ Wassalamu'alaikum Wr. Wb.`
       previewFont: 'times',
       previewZoomMode: '100',
       previewTitimangsaPos: 'auto',
+      isPreviewEditMode: false,
       isReprintMode: false
     };
 
@@ -2249,17 +2254,37 @@ Wassalamu'alaikum Wr. Wb.`
       return String(num).padStart(3, '0');
     }
 
+    function normalizeToISODate(val) {
+      const todayISO = new Date().toISOString().split('T')[0];
+      if (!val) return todayISO;
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      if (/^\d{4}-\d{2}-\d{2}[T\s]/.test(str)) {
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          return `${y}-${m}-${day}`;
+        }
+        return str.slice(0, 10);
+      }
+      return todayISO;
+    }
+
     function formatIndonesianDate(isoDateStr) {
       if (!isoDateStr) return '';
+      const cleanDate = String(isoDateStr).trim().split(/[T\s]/)[0];
       const months = [
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
       ];
-      const parts = isoDateStr.split('-');
+      const parts = cleanDate.split('-');
       if (parts.length !== 3) return isoDateStr;
       const year = parts[0];
       const month = months[parseInt(parts[1], 10) - 1] || '';
       const day = parseInt(parts[2], 10);
+      if (!month || isNaN(day)) return isoDateStr;
       return `${day} ${month} ${year}`;
     }
 
@@ -3267,7 +3292,9 @@ Wassalamu'alaikum Wr. Wb.`
       sel.removeAllRanges();
       sel.addRange(range);
       document.execCommand(cmd, false, null);
-      sheet.removeAttribute('contenteditable');
+      if (!appState.isPreviewEditMode) {
+        sheet.removeAttribute('contenteditable');
+      }
     }
 
     // ==========================================
@@ -3605,7 +3632,9 @@ Wassalamu'alaikum Wr. Wb.`
       document.getElementById('val-margin-h').textContent = `${marginH}mm`;
 
       const nomorSurat = document.getElementById('input-nomor-surat').value;
-      const tglISO = document.getElementById('input-tanggal-surat').value;
+      const tglInput = document.getElementById('input-tanggal-surat');
+      const tglISO = normalizeToISODate(tglInput ? tglInput.value : '');
+      if (tglInput && !tglInput.value) tglInput.value = tglISO;
       const formattedDate = formatIndonesianDate(tglISO);
       const lampiranHeader = document.getElementById('input-lampiran-header').value || '-';
       const perihal = document.getElementById('input-perihal').value || tpl.perihal;
@@ -3991,6 +4020,36 @@ Wassalamu'alaikum Wr. Wb.`
 
       container.innerHTML = pagesHTML;
       applyPreviewZoom();
+      applyPreviewEditMode();
+    }
+
+    function applyPreviewEditMode() {
+      const container = document.getElementById('preview-zoom-container');
+      const btn = document.getElementById('btn-preview-edit-mode');
+      const active = Boolean(appState.isPreviewEditMode);
+      if (btn) {
+        btn.className = active
+          ? 'ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white border border-emerald-700 transition cursor-pointer'
+          : 'ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-emerald-700 hover:text-white text-slate-700 border border-slate-200 transition cursor-pointer';
+      }
+      if (!container) return;
+      container.querySelectorAll('.paper-sheet').forEach(sheet => {
+        if (active) {
+          sheet.setAttribute('contenteditable', 'true');
+          sheet.classList.add('ring-2', 'ring-emerald-500/60', 'outline-none');
+        } else {
+          sheet.removeAttribute('contenteditable');
+          sheet.classList.remove('ring-2', 'ring-emerald-500/60', 'outline-none');
+        }
+      });
+    }
+
+    function togglePreviewEditMode() {
+      appState.isPreviewEditMode = !appState.isPreviewEditMode;
+      applyPreviewEditMode();
+      if (appState.isPreviewEditMode) {
+        showToast('Mode Edit Langsung aktif. Klik kalimat di surat untuk mengedit atau blok lalu klik B / I / U.');
+      }
     }
 
     // ==========================================
@@ -5550,7 +5609,7 @@ Wassalamu'alaikum Wr. Wb.`
 
       document.getElementById('select-template').value = item.templateId;
       document.getElementById('input-nomor-surat').value = item.nomorSurat;
-      document.getElementById('input-tanggal-surat').value = item.tanggalSurat;
+      document.getElementById('input-tanggal-surat').value = normalizeToISODate(item.tanggalSurat);
       document.getElementById('input-perihal').value = item.perihal;
       document.getElementById('input-lampiran-header').value = item.lampiranHeader || '-';
 

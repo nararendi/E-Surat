@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/e_persuratan_smk_assalaam_bandung.html"
+      "destination": "/index.html"
     }
   ]
 }
