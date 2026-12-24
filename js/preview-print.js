@@ -441,10 +441,10 @@
         });
       }
 
-      Object.entries(appState.fieldValues).forEach(([k, v]) => {
-        let displayVal = v;
-        if (isDatePlaceholder(k) && /^\d{4}-\d{2}-\d{2}$/.test(v || '')) {
-          displayVal = k.includes('HARI') ? formatIndonesianDateWithDay(v) : formatIndonesianDate(v);
+      Object.entries(appState.fieldValues || {}).forEach(([k, v]) => {
+        let displayVal = v == null ? '' : String(v);
+        if (isDatePlaceholder(k) && /^\d{4}-\d{2}-\d{2}$/.test(displayVal)) {
+          displayVal = k.includes('HARI') ? formatIndonesianDateWithDay(displayVal) : formatIndonesianDate(displayVal);
         }
         const safeVal = (displayVal || `[${humanizePlaceholder(k)}]`).replace(/\n/g, '<br/>');
         resolvedBody = resolvedBody.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), safeVal);

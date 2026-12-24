@@ -76,12 +76,12 @@
       appState.isReprintMode = true;
       appState.selectedTemplateId = matchedTpl.id;
       appState.selectedSingleStudentId = item.selectedSingleStudentId || '';
-      appState.selectedMultiStudentIds = [...(item.selectedMultiStudentIds || [])];
-      appState.multiStudentNotes = { ...(item.multiStudentNotes || {}) };
+      appState.selectedMultiStudentIds = Array.isArray(item.selectedMultiStudentIds) ? [...item.selectedMultiStudentIds] : [];
+      appState.multiStudentNotes = (item.multiStudentNotes && typeof item.multiStudentNotes === 'object') ? { ...item.multiStudentNotes } : {};
       appState.selectedSingleGukarId = item.selectedSingleGukarId || '';
-      appState.selectedMultiGukarIds = [...(item.selectedMultiGukarIds || [])];
-      appState.multiGukarNotes = { ...(item.multiGukarNotes || {}) };
-      appState.fieldValues = { ...(item.fieldValues || {}) };
+      appState.selectedMultiGukarIds = Array.isArray(item.selectedMultiGukarIds) ? [...item.selectedMultiGukarIds] : [];
+      appState.multiGukarNotes = (item.multiGukarNotes && typeof item.multiGukarNotes === 'object') ? { ...item.multiGukarNotes } : {};
+      appState.fieldValues = (item.fieldValues && typeof item.fieldValues === 'object') ? { ...item.fieldValues } : {};
 
       populateTemplateDropdown();
       document.getElementById('select-template').value = matchedTpl.id;
@@ -107,7 +107,7 @@
         openPreviewModal();
       } catch (err) {
         console.error('Gagal membuka Lihat Surat:', err);
-        showToast('Gagal membuka pratinjau surat.', 'error');
+        showToast(`Gagal membuka pratinjau surat: ${err.message || err}`, 'error');
       }
     }
 

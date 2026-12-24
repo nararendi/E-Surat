@@ -323,7 +323,10 @@
       const sel = document.getElementById('select-single-gukar');
       const kw = keyword.toLowerCase().trim();
       const filtered = appState.gukar.filter(g =>
-        !kw || g.nama.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw)
+        !kw ||
+        String(g.nama || '').toLowerCase().includes(kw) ||
+        String(g.nip || g.nuptk || '').toLowerCase().includes(kw) ||
+        String(g.jabatan || g.jenisPtk || '').toLowerCase().includes(kw)
       );
 
       if (filtered.length > 0) {
@@ -364,7 +367,10 @@
       const kw = document.getElementById('search-multi-gukar').value.toLowerCase().trim();
       return appState.gukar.filter(g => {
         const matchStatus = !status || g.status === status;
-        const matchKw = !kw || g.nama.toLowerCase().includes(kw) || g.jabatan.toLowerCase().includes(kw) || g.nip.toLowerCase().includes(kw);
+        const matchKw = !kw ||
+          String(g.nama || '').toLowerCase().includes(kw) ||
+          String(g.jabatan || g.jenisPtk || '').toLowerCase().includes(kw) ||
+          String(g.nip || g.nuptk || '').toLowerCase().includes(kw);
         return matchStatus && matchKw;
       });
     }
@@ -468,7 +474,7 @@
       const kw = document.getElementById('search-multi-student').value.toLowerCase().trim();
       return appState.students.filter(s => {
         const matchKelas = !kelas || s.kelas === kelas;
-        const matchKw = !kw || s.nama.toLowerCase().includes(kw) || s.nipd.includes(kw);
+        const matchKw = !kw || String(s.nama || '').toLowerCase().includes(kw) || String(s.nipd || '').includes(kw);
         return matchKelas && matchKw;
       });
     }
@@ -586,7 +592,7 @@
             ? new Date().toISOString().split('T')[0]
             : getDefaultSampleValue(key);
         }
-        let val = appState.fieldValues[key];
+        let val = String(appState.fieldValues[key] ?? '');
         if (isDatePlaceholder(key)) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) {
             val = new Date().toISOString().split('T')[0];
