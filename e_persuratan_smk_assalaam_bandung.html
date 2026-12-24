@@ -1866,8 +1866,9 @@ Wassalamu'alaikum Wr. Wb.`
     <p>Dikeluarkan di: {{KOTA_SURAT}}</p>
     <p>Pada Tanggal : {{TANGGAL_SURAT}}</p>
     <p>Kepala Sekolah</p>
-    <div style="height:64px;"></div>
-    <p style="font-weight:bold;">{{NAMA_KEPSEK}}</p>
+    {{TTD_VISUAL}}
+    <p style="font-weight:bold; text-decoration:underline; position:relative; z-index:10;">{{NAMA_KEPSEK}}</p>
+    <p style="font-size:0.92em; position:relative; z-index:10;">{{NIP_KEPSEK}}</p>
   </div>
 </div>
 ---HALAMAN---
@@ -1908,8 +1909,10 @@ Wassalamu'alaikum Wr. Wb.`
       <td style="border:1px solid #000; padding:6px; vertical-align:top;">: (Tempat Kedudukan)<br/>:</td>
       <td colspan="2" style="border:1px solid #000; padding:6px; vertical-align:top;">
         <p style="text-align:justify; margin-bottom:14px;">Telah diperiksa, dengan keterangan bahwa perjalanan tersebut di atas benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu sesingkat-singkatnya.</p>
-        <p style="margin-bottom:52px;">Kepala {{NAMA_SEKOLAH}}</p>
-        <p style="font-weight:bold;">{{NAMA_KEPSEK}}</p>
+        <p>Kepala {{NAMA_SEKOLAH}}</p>
+        {{TTD_VISUAL}}
+        <p style="font-weight:bold; text-decoration:underline; position:relative; z-index:10;">{{NAMA_KEPSEK}}</p>
+        <p style="font-size:0.92em; position:relative; z-index:10;">{{NIP_KEPSEK}}</p>
       </td>
     </tr>
   </table>
@@ -2016,8 +2019,14 @@ Wassalamu'alaikum Wr. Wb.`
         appState.templates = appState.templates.map((t, idx) => ({ ...t, id: t.id || `tpl-init-${idx}-${Date.now()}` }));
         const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
         const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
-        if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
-          appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
+        if (sppdTpl && !sppdDeleted) {
+          const existingSppd = appState.templates.find(t => t.id === 'tpl-sppd-lengkap');
+          if (!existingSppd) {
+            appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
+          } else if (typeof existingSppd.body === 'string' && !existingSppd.body.includes('{{TTD_VISUAL}}')) {
+            existingSppd.body = sppdTpl.body;
+            localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(appState.templates));
+          }
         }
         appState.students = savedStudents ? JSON.parse(savedStudents) : [];
         if (savedStudents && !localStorage.getItem(STORAGE_KEYS.DUMMY_CLEANED)) {
@@ -2151,9 +2160,15 @@ Wassalamu'alaikum Wr. Wb.`
           appState.templates = remoteData.templates.map((t, idx) => ({ ...t, id: t.id || `tpl-gs-${idx}-${Date.now()}` }));
           const sppdTpl = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-sppd-lengkap');
           const sppdDeleted = localStorage.getItem('ep_smk_assalaam_sppd_deleted_v1') === '1';
-          if (sppdTpl && !sppdDeleted && !appState.templates.some(t => t.id === 'tpl-sppd-lengkap')) {
-            appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
-            needCloudPush = true;
+          if (sppdTpl && !sppdDeleted) {
+            const existingSppd = appState.templates.find(t => t.id === 'tpl-sppd-lengkap');
+            if (!existingSppd) {
+              appState.templates.push(JSON.parse(JSON.stringify(sppdTpl)));
+              needCloudPush = true;
+            } else if (typeof existingSppd.body === 'string' && !existingSppd.body.includes('{{TTD_VISUAL}}')) {
+              existingSppd.body = sppdTpl.body;
+              needCloudPush = true;
+            }
           }
         }
         if (Array.isArray(remoteData.students) && (remoteData.students.length > 0 || hasRemoteTemplates)) {
@@ -2514,7 +2529,7 @@ Wassalamu'alaikum Wr. Wb.`
       'DESA_GUKAR', 'KECAMATAN_GUKAR', 'KODE_POS_GUKAR', 'HP_GUKAR', 'ALAMAT_GUKAR'
     ];
     const SYSTEM_AUTO_KEYS = [
-      'NOMOR_SURAT', 'KOP_SURAT', 'TTD_KEPSEK', 'TANGGAL_SURAT',
+      'NOMOR_SURAT', 'KOP_SURAT', 'TTD_KEPSEK', 'TTD_VISUAL', 'TANGGAL_SURAT',
       'NAMA_KEPSEK', 'JABATAN_KEPSEK', 'NIP_KEPSEK', 'KOTA_SURAT', 'NAMA_SEKOLAH'
     ];
 
@@ -3267,19 +3282,23 @@ Wassalamu'alaikum Wr. Wb.`
       `;
     }
 
-    function buildSignatureBlockHTML(formattedDate) {
+    function buildSignatureVisualHTML() {
       const cfg = appState.settings;
-      let signatureVisualHTML = `<div class="h-20"></div>`;
-
       if (cfg.ttdMode === 'digital' && cfg.ttdDataUrl) {
         const ttdWidth = Number(cfg.ttdSize) || 150;
         const ttdOffset = Number(cfg.ttdOffsetY) || 0;
-        signatureVisualHTML = `
+        return `
           <div class="relative h-20 w-60 my-1 flex items-center justify-start overflow-visible">
             <img src="${cfg.ttdDataUrl}" alt="Tanda Tangan" style="width: ${ttdWidth}px; max-height: 95px; object-fit: contain; transform: translateY(${ttdOffset}px);" class="pointer-events-none select-none" />
           </div>
         `;
       }
+      return `<div class="h-20"></div>`;
+    }
+
+    function buildSignatureBlockHTML(formattedDate) {
+      const cfg = appState.settings;
+      const signatureVisualHTML = buildSignatureVisualHTML();
 
       return `
         <div class="mt-8 flex justify-end">
@@ -3607,7 +3626,7 @@ Wassalamu'alaikum Wr. Wb.`
         const trimmedPage = rawPage.trim();
         if (!trimmedPage && pageIdx > 0) return;
 
-        const isCustomLayoutHtml = /<(table)\b/i.test(trimmedPage) || /style\s*=/i.test(trimmedPage) || /\{\{TTD_KEPSEK\}\}/i.test(trimmedPage);
+        const isCustomLayoutHtml = /<(table)\b/i.test(trimmedPage) || /style\s*=/i.test(trimmedPage) || /\{\{(TTD_KEPSEK|TTD_VISUAL)\}\}/i.test(trimmedPage);
         if (isCustomLayoutHtml) {
           const hasKopTag = /\{\{KOP_SURAT\}\}/.test(trimmedPage);
           const noKop = /<!--\s*TANPA_KOP\s*-->/i.test(trimmedPage);
@@ -3616,9 +3635,10 @@ Wassalamu'alaikum Wr. Wb.`
           let pageContentHTML = trimmedPage
             .replace(/\{\{KOP_SURAT\}\}/g, '')
             .replace(/<!--\s*TANPA_KOP\s*-->/gi, '')
-            .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate));
+            .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate))
+            .replace(/\{\{TTD_VISUAL\}\}/g, buildSignatureVisualHTML());
 
-          const hasCustomSig = /\{\{TTD_KEPSEK\}\}|Kepala\s+Sekolah|Yang\s+melakukan|DOKUMENTASI|<!--\s*TANPA_TTD\s*-->/i.test(trimmedPage);
+          const hasCustomSig = /\{\{TTD_KEPSEK\}\}|\{\{TTD_VISUAL\}\}|Kepala\s+Sekolah|Yang\s+melakukan|DOKUMENTASI|<!--\s*TANPA_TTD\s*-->/i.test(trimmedPage);
           const autoSig = (pageIdx === rawPages.length - 1 && !hasCustomSig) ? buildSignatureBlockHTML(formattedDate) : '';
 
           pagesHTML += `
