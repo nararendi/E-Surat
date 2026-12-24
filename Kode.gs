@@ -74,33 +74,36 @@ function jsonOutput_(data) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+const SHEET_HEADERS = {
+  SETTINGS: ['key', 'value'],
+  TEMPLATES: ['id', 'nama', 'nomorFormat', 'perihal', 'modeSiswa', 'lampiranJudul', 'body'],
+  STUDENTS: ['id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ttl', 'ortu', 'alamat'],
+  GUKAR: [
+    'id', 'nama', 'nuptk', 'jk', 'tempatLahir', 'tglLahir', 'status',
+    'jenisPtk', 'agama', 'alamatJalan', 'rt', 'rw', 'desa', 'kecamatan', 'kodePos',
+    'nip', 'jabatan', 'ttl', 'telepon', 'alamat'
+  ],
+  ARCHIVE: [
+    'id', 'nomorSurat', 'tanggalSurat', 'templateId', 'jenisSurat', 'perihal',
+    'lampiranHeader', 'modeSiswa', 'selectedSingleStudentId', 'selectedMultiStudentIds',
+    'multiStudentNotes', 'selectedSingleGukarId', 'selectedMultiGukarIds',
+    'multiGukarNotes', 'fieldValues', 'createdAt'
+  ],
+  USERS: ['id', 'username', 'password', 'nama', 'role']
+};
+
 /**
  * Inisialisasi semua sheet & header kolom jika belum ada
  */
 function setupSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.SETTINGS, ['key', 'value']);
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.TEMPLATES, [
-    'id', 'nama', 'nomorFormat', 'perihal', 'modeSiswa', 'lampiranJudul', 'body'
-  ]);
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.STUDENTS, [
-    'id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ttl', 'ortu', 'alamat'
-  ]);
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.GUKAR, [
-    'id', 'nama', 'nuptk', 'jk', 'tempatLahir', 'tglLahir', 'status',
-    'jenisPtk', 'agama', 'alamatJalan', 'rt', 'rw', 'desa', 'kecamatan', 'kodePos',
-    'nip', 'jabatan', 'ttl', 'telepon', 'alamat'
-  ]);
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.ARCHIVE, [
-    'id', 'nomorSurat', 'tanggalSurat', 'templateId', 'jenisSurat', 'perihal',
-    'lampiranHeader', 'modeSiswa', 'selectedSingleStudentId', 'selectedMultiStudentIds',
-    'multiStudentNotes', 'selectedSingleGukarId', 'selectedMultiGukarIds',
-    'multiGukarNotes', 'fieldValues', 'createdAt'
-  ]);
-  ensureSheetWithHeaders_(ss, SHEET_NAMES.USERS, [
-    'id', 'username', 'password', 'nama', 'role'
-  ]);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.SETTINGS, SHEET_HEADERS.SETTINGS);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.TEMPLATES, SHEET_HEADERS.TEMPLATES);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.STUDENTS, SHEET_HEADERS.STUDENTS);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.GUKAR, SHEET_HEADERS.GUKAR);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.ARCHIVE, SHEET_HEADERS.ARCHIVE);
+  ensureSheetWithHeaders_(ss, SHEET_NAMES.USERS, SHEET_HEADERS.USERS);
 
   return { ok: true, message: 'Semua sheet berhasil diinisialisasi.' };
 }
@@ -139,19 +142,19 @@ function saveAllData(payload) {
       saveSettingsObject_(ss.getSheetByName(SHEET_NAMES.SETTINGS), payload.settings);
     }
     if (Array.isArray(payload.templates)) {
-      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.TEMPLATES), payload.templates);
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.TEMPLATES), payload.templates, SHEET_HEADERS.TEMPLATES);
     }
     if (Array.isArray(payload.students)) {
-      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.STUDENTS), payload.students);
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.STUDENTS), payload.students, SHEET_HEADERS.STUDENTS);
     }
     if (Array.isArray(payload.gukar)) {
-      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.GUKAR), payload.gukar);
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.GUKAR), payload.gukar, SHEET_HEADERS.GUKAR);
     }
     if (Array.isArray(payload.archive)) {
-      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), payload.archive);
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.ARCHIVE), payload.archive, SHEET_HEADERS.ARCHIVE);
     }
     if (Array.isArray(payload.users)) {
-      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.USERS), payload.users);
+      writeSheetObjects_(ss.getSheetByName(SHEET_NAMES.USERS), payload.users, SHEET_HEADERS.USERS);
     }
 
     return { ok: true, savedAt: new Date().toISOString() };
@@ -295,15 +298,23 @@ function readSheetObjects_(sheet, jsonFields = []) {
     });
 }
 
-function writeSheetObjects_(sheet, items) {
-  const lastCol = sheet.getLastColumn();
-  if (lastCol < 1) return;
-  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+function writeSheetObjects_(sheet, items, expectedHeaders = null) {
+  let headers = Array.isArray(expectedHeaders) && expectedHeaders.length > 0
+    ? expectedHeaders
+    : [];
 
-  const lastRow = sheet.getLastRow();
-  if (lastRow > 1) {
-    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  if (headers.length === 0) {
+    const lastCol = sheet.getLastColumn();
+    if (lastCol < 1) return;
+    headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h).trim()).filter(Boolean);
+    if (headers.length === 0) return;
   }
+
+  sheet.clearContents();
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+
   if (!items || items.length === 0) return;
 
   const rows = items.map(item => headers.map(h => serializeCell_(item[h], h)));
