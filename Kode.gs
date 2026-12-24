@@ -286,9 +286,9 @@ function readSheetObjects_(sheet, jsonFields = []) {
           } catch (e) {
             item[h] = val;
           }
-        } else if (val instanceof Date && h === 'tanggalSurat') {
+        } else if (val instanceof Date && (h === 'tanggalSurat' || h === 'tglLahir')) {
           item[h] = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-        } else if (typeof val === 'string' && h === 'tanggalSurat' && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
+        } else if (typeof val === 'string' && (h === 'tanggalSurat' || h === 'tglLahir') && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
           item[h] = Utilities.formatDate(new Date(val), tz, 'yyyy-MM-dd');
         } else {
           item[h] = val;
@@ -330,7 +330,7 @@ function writeSheetObjects_(sheet, items, expectedHeaders = null) {
 
 function serializeCell_(val, headerName = '') {
   if (val === undefined || val === null) return '';
-  if (headerName === 'tanggalSurat') {
+  if (headerName === 'tanggalSurat' || headerName === 'tglLahir') {
     const str = String(val).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
     if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
@@ -340,4 +340,75 @@ function serializeCell_(val, headerName = '') {
   }
   if (typeof val === 'object') return JSON.stringify(val);
   return val;
+}
+
+/**
+ * Jalankan sekali di Apps Script (atau via setupSheets) untuk merapikan
+ * kolom Siswa (NISN 0-depan, tglLahir) & Gukar (mengisi kolom kosong dari nip/ttl/jabatan/alamat)
+ */
+function repairSiswaAndGukarSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+
+  // 1. Rapikan Siswa
+  const siswaSheet = ss.getSheetByName(SHEET_NAMES.STUDENTS);
+  if (siswaSheet && siswaSheet.getLastRow() > 1) {
+    const students = readSheetObjects_(siswaSheet).map(s => {
+      const nisnRaw = String(s.nisn || '').trim();
+      const nisnFixed = (/^\d+$/.test(nisnRaw) && nisnRaw.length > 0 && nisnRaw.length < 10)
+        ? ('0000000000' + nisnRaw).slice(-10)
+        : (nisnRaw || '-');
+      let tglFixed = String(s.tglLahir || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(tglFixed)) {
+        tglFixed = Utilities.formatDate(new Date(tglFixed), tz, 'yyyy-MM-dd');
+      }
+      return {
+        ...s,
+        nisn: nisnFixed,
+        tglLahir: tglFixed
+      };
+    });
+    writeSheetObjects_(siswaSheet, students, SHEET_HEADERS.STUDENTS);
+  }
+
+  // 2. Rapikan Gukar
+  const gukarSheet = ss.getSheetByName(SHEET_NAMES.GUKAR);
+  if (gukarSheet && gukarSheet.getLastRow() > 1) {
+    const gukars = readSheetObjects_(gukarSheet).map(g => {
+      const ttlStr = String(g.ttl || '').trim();
+      const commaIdx = ttlStr.indexOf(',');
+      const ttlTempat = commaIdx !== -1 ? ttlStr.slice(0, commaIdx).trim() : ttlStr;
+      const ttlTgl = commaIdx !== -1 ? ttlStr.slice(commaIdx + 1).trim() : '';
+
+      let tglFixed = String(g.tglLahir || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(tglFixed)) {
+        tglFixed = Utilities.formatDate(new Date(tglFixed), tz, 'yyyy-MM-dd');
+      } else if (!tglFixed && ttlTgl) {
+        tglFixed = ttlTgl;
+      }
+
+      const alamatFull = String(g.alamat || '').trim();
+      const alamatParts = alamatFull ? alamatFull.split(',').map(p => p.trim()).filter(Boolean) : [];
+      const alamatJalan = String(g.alamatJalan || '').trim() || (alamatParts[0] || '-');
+      const desa = String(g.desa || '').trim() || (alamatParts.length >= 2 ? alamatParts[alamatParts.length - 2] : '');
+      const kecamatan = String(g.kecamatan || '').trim() || (alamatParts.length >= 3 ? alamatParts[alamatParts.length - 1] : '');
+
+      return {
+        ...g,
+        nuptk: String(g.nuptk || '').trim() || String(g.nip || '').trim() || '-',
+        nip: String(g.nip || '').trim() || String(g.nuptk || '').trim() || '-',
+        tempatLahir: String(g.tempatLahir || '').trim() || ttlTempat || '-',
+        tglLahir: tglFixed || '-',
+        jenisPtk: String(g.jenisPtk || '').trim() || String(g.jabatan || '').trim() || 'Guru',
+        jabatan: String(g.jabatan || '').trim() || String(g.jenisPtk || '').trim() || 'Guru',
+        agama: String(g.agama || '').trim() || 'Islam',
+        alamatJalan,
+        desa,
+        kecamatan
+      };
+    });
+    writeSheetObjects_(gukarSheet, gukars, SHEET_HEADERS.GUKAR);
+  }
+
+  return { ok: true, message: 'Sheet Siswa dan Gukar berhasil dirapikan.' };
 }

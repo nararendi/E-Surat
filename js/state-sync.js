@@ -216,10 +216,50 @@
           }
         }
         if (Array.isArray(remoteData.students) && (remoteData.students.length > 0 || hasRemoteTemplates)) {
-          appState.students = remoteData.students;
+          appState.students = remoteData.students.map(s => {
+            const fixedNisn = formatNISN(s.nisn);
+            const fixedTgl = /^\d{4}-\d{2}-\d{2}T/.test(String(s.tglLahir || ''))
+              ? normalizeToISODate(s.tglLahir)
+              : String(s.tglLahir || '');
+            if (fixedNisn !== s.nisn || fixedTgl !== String(s.tglLahir || '')) needCloudPush = true;
+            return { ...s, nisn: fixedNisn, tglLahir: fixedTgl };
+          });
         }
         if (Array.isArray(remoteData.gukar) && (remoteData.gukar.length > 0 || hasRemoteTemplates)) {
-          appState.gukar = remoteData.gukar;
+          appState.gukar = remoteData.gukar.map(g => {
+            const ttlStr = String(g.ttl || '').trim();
+            const commaIdx = ttlStr.indexOf(',');
+            const ttlTempat = commaIdx !== -1 ? ttlStr.slice(0, commaIdx).trim() : ttlStr;
+            const ttlTgl = commaIdx !== -1 ? ttlStr.slice(commaIdx + 1).trim() : '';
+            const fixedTgl = /^\d{4}-\d{2}-\d{2}T/.test(String(g.tglLahir || ''))
+              ? normalizeToISODate(g.tglLahir)
+              : (String(g.tglLahir || '').trim() || ttlTgl);
+            const nuptk = String(g.nuptk || '').trim() || String(g.nip || '').trim() || '-';
+            const tempatLahir = String(g.tempatLahir || '').trim() || ttlTempat || '-';
+            const jenisPtk = String(g.jenisPtk || '').trim() || String(g.jabatan || '').trim() || 'Guru';
+            const agama = String(g.agama || '').trim() || 'Islam';
+            const alamatParts = String(g.alamat || '').split(',').map(p => p.trim()).filter(Boolean);
+            const alamatJalan = String(g.alamatJalan || '').trim() || alamatParts[0] || '-';
+            const desa = String(g.desa || '').trim() || (alamatParts.length >= 2 ? alamatParts[alamatParts.length - 2] : '');
+            const kecamatan = String(g.kecamatan || '').trim() || (alamatParts.length >= 3 ? alamatParts[alamatParts.length - 1] : '');
+
+            if (!g.tempatLahir || !g.tglLahir || !g.jenisPtk || !g.alamatJalan || /^\d{4}-\d{2}-\d{2}T/.test(String(g.tglLahir || ''))) {
+              needCloudPush = true;
+            }
+            return {
+              ...g,
+              nuptk,
+              nip: String(g.nip || '').trim() || nuptk,
+              tempatLahir,
+              tglLahir: fixedTgl || '-',
+              jenisPtk,
+              jabatan: String(g.jabatan || '').trim() || jenisPtk,
+              agama,
+              alamatJalan,
+              desa,
+              kecamatan
+            };
+          });
         }
         if (Array.isArray(remoteData.archive) && (remoteData.archive.length > 0 || hasRemoteTemplates)) {
           appState.archive = remoteData.archive.map(a => {
