@@ -120,6 +120,7 @@
 
       appState.previewPaper = appState.settings.paperSize || 'F4';
       appState.previewFont = appState.settings.fontFamily || 'times';
+      applySavedPreviewLayout();
       updateToolbarButtons();
 
       populateTemplateDropdown();

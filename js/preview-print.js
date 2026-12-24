@@ -66,7 +66,7 @@
       const website = String(cfg.website ?? '').trim();
 
       return `
-        <div class="relative w-full">
+        <div class="relative w-full font-times">
           <div style="width: ${logoSize}px;" class="absolute left-0 top-1 flex items-center justify-start pointer-events-none">
             ${logoHTML}
           </div>
@@ -807,6 +807,35 @@
 
       container.style.transform = `scale(${scale})`;
       container.style.marginBottom = `${-Math.round(container.scrollHeight * (1 - scale))}px`;
+    }
+
+    function applySavedPreviewLayout() {
+      const cfg = appState.settings || {};
+      const elFont = document.getElementById('range-font-size');
+      const elLine = document.getElementById('range-line-height');
+      const elMarginV = document.getElementById('range-margin-v');
+      const elMarginH = document.getElementById('range-margin-h');
+      if (elFont && cfg.previewFontSize) elFont.value = cfg.previewFontSize;
+      if (elLine && cfg.previewLineHeight) elLine.value = cfg.previewLineHeight;
+      if (elMarginV && cfg.previewMarginV !== undefined && cfg.previewMarginV !== '') elMarginV.value = cfg.previewMarginV;
+      if (elMarginH && cfg.previewMarginH !== undefined && cfg.previewMarginH !== '') elMarginH.value = cfg.previewMarginH;
+    }
+
+    function savePreviewLayoutSettings() {
+      const fontSize = document.getElementById('range-font-size')?.value || '12';
+      const lineHeight = document.getElementById('range-line-height')?.value || '1.45';
+      const marginV = document.getElementById('range-margin-v')?.value || '6';
+      const marginH = document.getElementById('range-margin-h')?.value || '15';
+
+      appState.settings.previewFontSize = fontSize;
+      appState.settings.previewLineHeight = lineHeight;
+      appState.settings.previewMarginV = marginV;
+      appState.settings.previewMarginH = marginH;
+      appState.settings.paperSize = appState.previewPaper;
+      appState.settings.fontFamily = appState.previewFont;
+
+      persistState();
+      showToast('Pengaturan ukuran, spasi & margin berhasil disimpan!');
     }
 
     function openPreviewModal() {
