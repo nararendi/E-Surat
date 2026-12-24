@@ -218,10 +218,10 @@
         if (Array.isArray(remoteData.students) && (remoteData.students.length > 0 || hasRemoteTemplates)) {
           appState.students = remoteData.students.map(s => {
             const fixedNisn = formatNISN(s.nisn);
-            const fixedTgl = /^\d{4}-\d{2}-\d{2}T/.test(String(s.tglLahir || ''))
-              ? normalizeToISODate(s.tglLahir)
-              : String(s.tglLahir || '');
-            if (fixedNisn !== s.nisn || fixedTgl !== String(s.tglLahir || '')) needCloudPush = true;
+            const rawTgl = String(s.tglLahir || '').trim();
+            const isoTgl = /^\d{4}-\d{2}-\d{2}T/.test(rawTgl) ? normalizeToISODate(rawTgl) : rawTgl;
+            const fixedTgl = formatTanggalLahirEYD(isoTgl);
+            if (fixedNisn !== s.nisn || fixedTgl !== rawTgl) needCloudPush = true;
             return { ...s, nisn: fixedNisn, tglLahir: fixedTgl };
           });
         }
@@ -231,9 +231,9 @@
             const commaIdx = ttlStr.indexOf(',');
             const ttlTempat = commaIdx !== -1 ? ttlStr.slice(0, commaIdx).trim() : ttlStr;
             const ttlTgl = commaIdx !== -1 ? ttlStr.slice(commaIdx + 1).trim() : '';
-            const fixedTgl = /^\d{4}-\d{2}-\d{2}T/.test(String(g.tglLahir || ''))
-              ? normalizeToISODate(g.tglLahir)
-              : (String(g.tglLahir || '').trim() || ttlTgl);
+            const rawTgl = String(g.tglLahir || '').trim() || ttlTgl;
+            const isoTgl = /^\d{4}-\d{2}-\d{2}T/.test(rawTgl) ? normalizeToISODate(rawTgl) : rawTgl;
+            const fixedTgl = formatTanggalLahirEYD(isoTgl);
             const nuptk = String(g.nuptk || '').trim() || String(g.nip || '').trim() || '-';
             const tempatLahir = String(g.tempatLahir || '').trim() || ttlTempat || '-';
             const jenisPtk = String(g.jenisPtk || '').trim() || String(g.jabatan || '').trim() || 'Guru';
@@ -243,17 +243,15 @@
             const desa = String(g.desa || '').trim() || (alamatParts.length >= 2 ? alamatParts[alamatParts.length - 2] : '');
             const kecamatan = String(g.kecamatan || '').trim() || (alamatParts.length >= 3 ? alamatParts[alamatParts.length - 1] : '');
 
-            if (!g.tempatLahir || !g.tglLahir || !g.jenisPtk || !g.alamatJalan || /^\d{4}-\d{2}-\d{2}T/.test(String(g.tglLahir || ''))) {
+            if (!g.tempatLahir || !g.tglLahir || !g.jenisPtk || !g.alamatJalan || fixedTgl !== String(g.tglLahir || '').trim()) {
               needCloudPush = true;
             }
             return {
               ...g,
               nuptk,
-              nip: String(g.nip || '').trim() || nuptk,
               tempatLahir,
               tglLahir: fixedTgl || '-',
               jenisPtk,
-              jabatan: String(g.jabatan || '').trim() || jenisPtk,
               agama,
               alamatJalan,
               desa,

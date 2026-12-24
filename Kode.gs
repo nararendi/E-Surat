@@ -77,11 +77,10 @@ function jsonOutput_(data) {
 const SHEET_HEADERS = {
   SETTINGS: ['key', 'value'],
   TEMPLATES: ['id', 'nama', 'nomorFormat', 'perihal', 'modeSiswa', 'lampiranJudul', 'body'],
-  STUDENTS: ['id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ttl', 'ortu', 'alamat'],
+  STUDENTS: ['id', 'nipd', 'nisn', 'nama', 'jk', 'kelas', 'tempatLahir', 'tglLahir', 'ortu', 'alamat'],
   GUKAR: [
     'id', 'nama', 'nuptk', 'jk', 'tempatLahir', 'tglLahir', 'status',
-    'jenisPtk', 'agama', 'alamatJalan', 'rt', 'rw', 'desa', 'kecamatan', 'kodePos',
-    'nip', 'jabatan', 'ttl', 'telepon', 'alamat'
+    'jenisPtk', 'agama', 'alamatJalan', 'rt', 'rw', 'desa', 'kecamatan', 'kodePos'
   ],
   ARCHIVE: [
     'id', 'nomorSurat', 'tanggalSurat', 'templateId', 'jenisSurat', 'perihal',
@@ -286,10 +285,10 @@ function readSheetObjects_(sheet, jsonFields = []) {
           } catch (e) {
             item[h] = val;
           }
-        } else if (val instanceof Date && (h === 'tanggalSurat' || h === 'tglLahir')) {
-          item[h] = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
-        } else if (typeof val === 'string' && (h === 'tanggalSurat' || h === 'tglLahir') && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
-          item[h] = Utilities.formatDate(new Date(val), tz, 'yyyy-MM-dd');
+        } else if (h === 'tanggalSurat' && (val instanceof Date || (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(val)))) {
+          item[h] = Utilities.formatDate(val instanceof Date ? val : new Date(val), tz, 'yyyy-MM-dd');
+        } else if (h === 'tglLahir') {
+          item[h] = formatTanggalIndoGS_(val, tz);
         } else {
           item[h] = val;
         }
@@ -328,9 +327,37 @@ function writeSheetObjects_(sheet, items, expectedHeaders = null) {
   range.setValues(rows);
 }
 
+function formatTanggalIndoGS_(val, tz) {
+  if (val === undefined || val === null || val === '') return '';
+  const months = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const zone = tz || Session.getScriptTimeZone() || 'Asia/Jakarta';
+  if (val instanceof Date) {
+    const iso = Utilities.formatDate(val, zone, 'yyyy-MM-dd');
+    const p = iso.split('-');
+    return `${parseInt(p[2], 10)} ${months[parseInt(p[1], 10) - 1]} ${p[0]}`;
+  }
+  const str = String(val).trim();
+  if (!str || str === '-') return str;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+    const iso = Utilities.formatDate(new Date(str), zone, 'yyyy-MM-dd');
+    const p = iso.split('-');
+    return `${parseInt(p[2], 10)} ${months[parseInt(p[1], 10) - 1]} ${p[0]}`;
+  }
+  const m = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (m) {
+    const mo = months[parseInt(m[2], 10) - 1];
+    const day = parseInt(m[3], 10);
+    if (mo && day >= 1 && day <= 31) return `${day} ${mo} ${m[1]}`;
+  }
+  return str;
+}
+
 function serializeCell_(val, headerName = '') {
   if (val === undefined || val === null) return '';
-  if (headerName === 'tanggalSurat' || headerName === 'tglLahir') {
+  if (headerName === 'tanggalSurat') {
     const str = String(val).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
     if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
@@ -338,19 +365,21 @@ function serializeCell_(val, headerName = '') {
       return Utilities.formatDate(new Date(str), tz, 'yyyy-MM-dd');
     }
   }
+  if (headerName === 'tglLahir') {
+    return formatTanggalIndoGS_(val);
+  }
   if (typeof val === 'object') return JSON.stringify(val);
   return val;
 }
 
 /**
- * Jalankan sekali di Apps Script (atau via setupSheets) untuk merapikan
- * kolom Siswa (NISN 0-depan, tglLahir) & Gukar (mengisi kolom kosong dari nip/ttl/jabatan/alamat)
+ * Jalankan sekali di Apps Script untuk merapikan kolom Siswa & Gukar
  */
 function repairSiswaAndGukarSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
 
-  // 1. Rapikan Siswa
+  // 1. Rapikan Siswa (tanpa kolom ttl, tglLahir format D MMMM YYYY, NISN 10 digit)
   const siswaSheet = ss.getSheetByName(SHEET_NAMES.STUDENTS);
   if (siswaSheet && siswaSheet.getLastRow() > 1) {
     const students = readSheetObjects_(siswaSheet).map(s => {
@@ -358,20 +387,16 @@ function repairSiswaAndGukarSheets() {
       const nisnFixed = (/^\d+$/.test(nisnRaw) && nisnRaw.length > 0 && nisnRaw.length < 10)
         ? ('0000000000' + nisnRaw).slice(-10)
         : (nisnRaw || '-');
-      let tglFixed = String(s.tglLahir || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}T/.test(tglFixed)) {
-        tglFixed = Utilities.formatDate(new Date(tglFixed), tz, 'yyyy-MM-dd');
-      }
       return {
         ...s,
         nisn: nisnFixed,
-        tglLahir: tglFixed
+        tglLahir: formatTanggalIndoGS_(s.tglLahir, tz) || '-'
       };
     });
     writeSheetObjects_(siswaSheet, students, SHEET_HEADERS.STUDENTS);
   }
 
-  // 2. Rapikan Gukar
+  // 2. Rapikan Gukar (15 kolom baku sesuai Excel, tglLahir format D MMMM YYYY)
   const gukarSheet = ss.getSheetByName(SHEET_NAMES.GUKAR);
   if (gukarSheet && gukarSheet.getLastRow() > 1) {
     const gukars = readSheetObjects_(gukarSheet).map(g => {
@@ -380,12 +405,8 @@ function repairSiswaAndGukarSheets() {
       const ttlTempat = commaIdx !== -1 ? ttlStr.slice(0, commaIdx).trim() : ttlStr;
       const ttlTgl = commaIdx !== -1 ? ttlStr.slice(commaIdx + 1).trim() : '';
 
-      let tglFixed = String(g.tglLahir || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}T/.test(tglFixed)) {
-        tglFixed = Utilities.formatDate(new Date(tglFixed), tz, 'yyyy-MM-dd');
-      } else if (!tglFixed && ttlTgl) {
-        tglFixed = ttlTgl;
-      }
+      const rawTgl = String(g.tglLahir || '').trim() || ttlTgl;
+      const tglFixed = formatTanggalIndoGS_(rawTgl, tz) || '-';
 
       const alamatFull = String(g.alamat || '').trim();
       const alamatParts = alamatFull ? alamatFull.split(',').map(p => p.trim()).filter(Boolean) : [];
@@ -396,11 +417,9 @@ function repairSiswaAndGukarSheets() {
       return {
         ...g,
         nuptk: String(g.nuptk || '').trim() || String(g.nip || '').trim() || '-',
-        nip: String(g.nip || '').trim() || String(g.nuptk || '').trim() || '-',
         tempatLahir: String(g.tempatLahir || '').trim() || ttlTempat || '-',
-        tglLahir: tglFixed || '-',
+        tglLahir: tglFixed,
         jenisPtk: String(g.jenisPtk || '').trim() || String(g.jabatan || '').trim() || 'Guru',
-        jabatan: String(g.jabatan || '').trim() || String(g.jenisPtk || '').trim() || 'Guru',
         agama: String(g.agama || '').trim() || 'Islam',
         alamatJalan,
         desa,
