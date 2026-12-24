@@ -78,7 +78,9 @@
           localStorage.setItem(STORAGE_KEYS.DUMMY_CLEANED, '1');
         }
         appState.gukar = savedGukar ? JSON.parse(savedGukar) : [];
-        appState.archive = savedArchive ? JSON.parse(savedArchive) : [];
+        appState.archive = savedArchive
+          ? JSON.parse(savedArchive).map(a => ({ ...a, tanggalSurat: normalizeToISODate(a.tanggalSurat) }))
+          : [];
         reconcileNextSeqWithArchive();
         appState.users = savedUsers ? JSON.parse(savedUsers) : JSON.parse(JSON.stringify(DEFAULT_USERS));
         if (!Array.isArray(appState.users) || appState.users.length === 0) {
@@ -220,7 +222,11 @@
           appState.gukar = remoteData.gukar;
         }
         if (Array.isArray(remoteData.archive) && (remoteData.archive.length > 0 || hasRemoteTemplates)) {
-          appState.archive = remoteData.archive;
+          appState.archive = remoteData.archive.map(a => {
+            const fixedDate = normalizeToISODate(a.tanggalSurat);
+            if (fixedDate !== a.tanggalSurat) needCloudPush = true;
+            return { ...a, tanggalSurat: fixedDate };
+          });
         }
         if (Array.isArray(remoteData.users) && remoteData.users.length > 0) {
           appState.users = remoteData.users;

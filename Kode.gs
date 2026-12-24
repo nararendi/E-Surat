@@ -172,9 +172,15 @@ function appendArchiveAndUpdateSeq(archiveEntry, nextSeq) {
 
     const archiveSheet = ss.getSheetByName(SHEET_NAMES.ARCHIVE);
     const headers = archiveSheet.getRange(1, 1, 1, archiveSheet.getLastColumn()).getValues()[0];
-    const row = headers.map(h => serializeCell_(archiveEntry[h]));
+    const row = headers.map(h => serializeCell_(archiveEntry[h], h));
     archiveSheet.insertRowAfter(1);
-    archiveSheet.getRange(2, 1, 1, headers.length).setValues([row]);
+    const newRowRange = archiveSheet.getRange(2, 1, 1, headers.length);
+    headers.forEach((h, colIdx) => {
+      if (h === 'nomorSurat' || h === 'tanggalSurat') {
+        archiveSheet.getRange(2, colIdx + 1).setNumberFormat('@');
+      }
+    });
+    newRowRange.setValues([row]);
 
     if (nextSeq !== undefined && nextSeq !== null) {
       const settingsSheet = ss.getSheetByName(SHEET_NAMES.SETTINGS);
@@ -268,6 +274,7 @@ function readSheetObjects_(sheet, jsonFields = []) {
     .filter(r => r.some(cell => cell !== '' && cell !== null))
     .map(r => {
       const item = {};
+      const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
       headers.forEach((h, i) => {
         const val = r[i];
         if (jsonSet.has(h) && typeof val === 'string' && val.trim() !== '') {
@@ -276,6 +283,10 @@ function readSheetObjects_(sheet, jsonFields = []) {
           } catch (e) {
             item[h] = val;
           }
+        } else if (val instanceof Date && h === 'tanggalSurat') {
+          item[h] = Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+        } else if (typeof val === 'string' && h === 'tanggalSurat' && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
+          item[h] = Utilities.formatDate(new Date(val), tz, 'yyyy-MM-dd');
         } else {
           item[h] = val;
         }
@@ -295,9 +306,9 @@ function writeSheetObjects_(sheet, items) {
   }
   if (!items || items.length === 0) return;
 
-  const rows = items.map(item => headers.map(h => serializeCell_(item[h])));
+  const rows = items.map(item => headers.map(h => serializeCell_(item[h], h)));
   const range = sheet.getRange(2, 1, rows.length, headers.length);
-  const textHeaders = new Set(['nipd', 'nisn', 'nip', 'nuptk', 'kodePos', 'telepon', 'username', 'password', 'nomorSurat']);
+  const textHeaders = new Set(['nipd', 'nisn', 'nip', 'nuptk', 'kodePos', 'telepon', 'username', 'password', 'nomorSurat', 'tanggalSurat', 'tglLahir']);
   headers.forEach((h, colIdx) => {
     if (textHeaders.has(h)) {
       sheet.getRange(2, colIdx + 1, rows.length, 1).setNumberFormat('@');
@@ -306,8 +317,16 @@ function writeSheetObjects_(sheet, items) {
   range.setValues(rows);
 }
 
-function serializeCell_(val) {
+function serializeCell_(val, headerName = '') {
   if (val === undefined || val === null) return '';
+  if (headerName === 'tanggalSurat') {
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+      const tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+      return Utilities.formatDate(new Date(str), tz, 'yyyy-MM-dd');
+    }
+  }
   if (typeof val === 'object') return JSON.stringify(val);
   return val;
 }
