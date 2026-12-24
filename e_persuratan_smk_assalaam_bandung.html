@@ -3386,6 +3386,24 @@ Wassalamu'alaikum Wr. Wb.`
       let pastBodyStart = false;
       let skipNextIdx = -1;
 
+      const formatKvValueHTML = (linesArr) => {
+        const listRegex = /^(\d+[.)]|[a-z][.)]|[-•])\s+(.*)$/i;
+        return linesArr.map(rawLine => {
+          const lineTrim = String(rawLine || '').trim();
+          if (!lineTrim) return '';
+          const m = lineTrim.match(listRegex);
+          if (m) {
+            return `
+              <div style="display:flex; align-items:flex-start; gap:0.4em; margin-bottom:2px;">
+                <span style="flex-shrink:0; min-width:1.35em;">${m[1]}</span>
+                <span style="flex:1; text-align:left;">${m[2]}</span>
+              </div>
+            `;
+          }
+          return `<div>${lineTrim}</div>`;
+        }).join('');
+      };
+
       const flushKvBuffer = () => {
         if (kvBuffer.length === 0) return;
         html += `<table class="my-2.5 text-left" style="width: calc(100% - 1.5rem); margin-left: 1.5rem; border-collapse: collapse;">`;
@@ -3394,7 +3412,7 @@ Wassalamu'alaikum Wr. Wb.`
             <tr>
               <td class="align-top text-left py-0.5 pr-2" style="width: 30%;">${item.label}</td>
               <td class="align-top text-center py-0.5 pr-2" style="width: 14px;">:</td>
-              <td class="align-top text-left py-0.5" style="width: auto;">${item.value}</td>
+              <td class="align-top text-left py-0.5" style="width: auto;">${formatKvValueHTML(item.valueLines)}</td>
             </tr>
           `;
         });
@@ -3456,11 +3474,16 @@ Wassalamu'alaikum Wr. Wb.`
           colonIdx > 0 &&
           colonIdx < 36 &&
           !trimmed.startsWith('http') &&
-          (valueCandidate !== '' || /^(Hari|Tanggal|Waktu|Pukul|Tempat|Acara|Lampiran|Hal|Perihal|Nomor|No\.?|Nama|NIPD|NISN|NIP|Kelas|Jenis\s+Kelamin|Alamat)/i.test(labelCandidate));
+          (valueCandidate !== '' || /^(Hari|Tanggal|Waktu|Pukul|Tempat|Acara|Agenda|Rincian|Kegiatan|Peserta|Materi|Catatan|Keterangan|Lampiran|Hal|Perihal|Nomor|No\.?|Nama|NIPD|NISN|NIP|Kelas|Jenis\s+Kelamin|Alamat)/i.test(labelCandidate));
+
+        const isListContinuation = kvBuffer.length > 0 && /^(\d+[.)]|[a-z][.)]|[-•])\s+/i.test(trimmed);
 
         if (isKvLine) {
           inAddressBlock = false;
-          kvBuffer.push({ label: labelCandidate, value: valueCandidate });
+          kvBuffer.push({ label: labelCandidate, valueLines: valueCandidate ? [valueCandidate] : [] });
+        } else if (isListContinuation) {
+          inAddressBlock = false;
+          kvBuffer[kvBuffer.length - 1].valueLines.push(trimmed);
         } else if (trimmed === '' && kvBuffer.length > 0) {
           // Abaikan baris kosong tunggal di antara baris Label : Value agar tetap sejajar 1 tabel
           return;
