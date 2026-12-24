@@ -115,7 +115,7 @@
     // 5. TAB 1: BUAT SURAT & DYNAMIC ENGINE
     // ==========================================
     function initBuatSurat() {
-      const todayISO = new Date().toISOString().split('T')[0];
+      const todayISO = getTodayLocalISO();
       document.getElementById('input-tanggal-surat').value = todayISO;
 
       appState.previewPaper = appState.settings.paperSize || 'F4';

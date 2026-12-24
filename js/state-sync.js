@@ -267,8 +267,16 @@
       return String(num).padStart(3, '0');
     }
 
+    function getTodayLocalISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function normalizeToISODate(val) {
-      const todayISO = new Date().toISOString().split('T')[0];
+      const todayISO = getTodayLocalISO();
       if (!val) return todayISO;
       const str = String(val).trim();
       if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
@@ -287,7 +295,10 @@
 
     function formatIndonesianDate(isoDateStr) {
       if (!isoDateStr) return '';
-      const cleanDate = String(isoDateStr).trim().split(/[T\s]/)[0];
+      const raw = String(isoDateStr).trim();
+      const cleanDate = /^\d{4}-\d{2}-\d{2}[T\s]/.test(raw)
+        ? normalizeToISODate(raw)
+        : raw.split(/[T\s]/)[0];
       const months = [
         'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
