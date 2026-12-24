@@ -1125,6 +1125,14 @@
             <button type="button" id="btn-zoom-100" onclick="setPreviewZoom('100')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">100%</button>
             <button type="button" id="btn-zoom-fit" onclick="setPreviewZoom('fit')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Fit 1 Halaman</button>
           </div>
+
+          <!-- Posisi Titimangsa -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" title="Posisi Titimangsa (Kota & Tanggal Surat)">
+            <span class="text-[11px] font-semibold text-slate-500 pl-2">Titimangsa:</span>
+            <button type="button" id="btn-titimangsa-auto" onclick="setPreviewTitimangsa('auto')" class="px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition">Otomatis</button>
+            <button type="button" id="btn-titimangsa-top" onclick="setPreviewTitimangsa('top')" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Kanan Atas</button>
+            <button type="button" id="btn-titimangsa-bottom" onclick="setPreviewTitimangsa('bottom')" class="px-2 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Di Atas TTD</button>
+          </div>
         </div>
 
         <!-- Fine Tuning Layout (Spasi & Font Size agar pas 1 halaman) -->
@@ -1982,6 +1990,7 @@ Wassalamu'alaikum Wr. Wb.`
       previewPaper: 'F4',
       previewFont: 'times',
       previewZoomMode: '100',
+      previewTitimangsaPos: 'auto',
       isReprintMode: false
     };
 
@@ -3296,14 +3305,14 @@ Wassalamu'alaikum Wr. Wb.`
       return `<div class="h-20"></div>`;
     }
 
-    function buildSignatureBlockHTML(formattedDate) {
+    function buildSignatureBlockHTML(formattedDate, showDate = true) {
       const cfg = appState.settings;
       const signatureVisualHTML = buildSignatureVisualHTML();
 
       return `
         <div class="mt-8 flex justify-end">
           <div class="w-fit min-w-[230px] text-left leading-snug">
-            <p class="whitespace-nowrap">${cfg.kota}, ${formattedDate}</p>
+            ${showDate ? `<p class="whitespace-nowrap">${cfg.kota}, ${formattedDate}</p>` : ''}
             <p class="whitespace-nowrap">${cfg.jabatan}</p>
             ${signatureVisualHTML}
             <p class="font-bold underline relative z-10 whitespace-nowrap">${cfg.kepsek}</p>
@@ -3311,6 +3320,18 @@ Wassalamu'alaikum Wr. Wb.`
           </div>
         </div>
       `;
+    }
+
+    function setPreviewTitimangsa(pos) {
+      appState.previewTitimangsaPos = pos || 'auto';
+      ['auto', 'top', 'bottom'].forEach(mode => {
+        const btn = document.getElementById(`btn-titimangsa-${mode}`);
+        if (!btn) return;
+        btn.className = mode === appState.previewTitimangsaPos
+          ? 'px-2 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition'
+          : 'px-2 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+      renderPreview();
     }
 
     function htmlToCleanLetterText(htmlStr) {
@@ -3621,6 +3642,8 @@ Wassalamu'alaikum Wr. Wb.`
       // Dukungan Multi-Halaman (---HALAMAN--- atau <!-- HALAMAN -->) & HTML Fleksibel
       const rawPages = resolvedBody.split(/\r?\n?\s*(?:---HALAMAN---|<!--\s*HALAMAN\s*-->)\s*\r?\n?/i);
       let pagesHTML = '';
+      const titimangsaPos = appState.previewTitimangsaPos || 'auto';
+      let hasTopRightTitimangsa = false;
 
       rawPages.forEach((rawPage, pageIdx) => {
         const trimmedPage = rawPage.trim();
@@ -3632,14 +3655,15 @@ Wassalamu'alaikum Wr. Wb.`
           const noKop = /<!--\s*TANPA_KOP\s*-->/i.test(trimmedPage);
           const showKop = !noKop && (pageIdx === 0 || hasKopTag);
           const kopBlock = showKop ? `<div style="padding: 12mm 15mm 0 15mm;">${buildKopSuratHTML()}</div>` : '';
+          const customShowDateInSig = titimangsaPos !== 'top';
           let pageContentHTML = trimmedPage
             .replace(/\{\{KOP_SURAT\}\}/g, '')
             .replace(/<!--\s*TANPA_KOP\s*-->/gi, '')
-            .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate))
+            .replace(/\{\{TTD_KEPSEK\}\}/g, buildSignatureBlockHTML(formattedDate, customShowDateInSig))
             .replace(/\{\{TTD_VISUAL\}\}/g, buildSignatureVisualHTML());
 
           const hasCustomSig = /\{\{TTD_KEPSEK\}\}|\{\{TTD_VISUAL\}\}|Kepala\s+Sekolah|Yang\s+melakukan|DOKUMENTASI|<!--\s*TANPA_TTD\s*-->/i.test(trimmedPage);
-          const autoSig = (pageIdx === rawPages.length - 1 && !hasCustomSig) ? buildSignatureBlockHTML(formattedDate) : '';
+          const autoSig = (pageIdx === rawPages.length - 1 && !hasCustomSig) ? buildSignatureBlockHTML(formattedDate, customShowDateInSig) : '';
 
           pagesHTML += `
             <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
@@ -3664,7 +3688,16 @@ Wassalamu'alaikum Wr. Wb.`
           !firstBodyLine.includes(':') &&
           !/^(KEPADA|YTH|ASSALAMU|DENGAN)/i.test(firstBodyLine);
 
-        const letterMetaHeaderHTML = (pageIdx > 0 || hasCenteredHeader) ? '' : `
+        const showTopMetaHeader = (pageIdx === 0 && !hasCenteredHeader);
+        const showTopRightDate = pageIdx === 0 && (
+          titimangsaPos === 'top' ||
+          (titimangsaPos === 'auto' && showTopMetaHeader)
+        );
+        if (showTopRightDate) {
+          hasTopRightTitimangsa = true;
+        }
+
+        const letterMetaHeaderHTML = showTopMetaHeader ? `
           <div class="flex justify-between items-start mb-4">
             <table style="border-collapse: collapse;">
               <tr>
@@ -3683,11 +3716,13 @@ Wassalamu'alaikum Wr. Wb.`
                 <td class="font-bold">${perihal}</td>
               </tr>
             </table>
-            <div class="text-right">
-              ${appState.settings.kota}, ${formattedDate}
-            </div>
+            ${showTopRightDate ? `<div class="text-right">${appState.settings.kota}, ${formattedDate}</div>` : ''}
           </div>
-        `;
+        ` : (showTopRightDate ? `<div class="text-right mb-3">${appState.settings.kota}, ${formattedDate}</div>` : '');
+
+        const showBottomDate = titimangsaPos === 'bottom'
+          ? true
+          : (titimangsaPos === 'top' ? false : !hasTopRightTitimangsa);
 
         pagesHTML += `
           <div class="paper-sheet ${paperClass} ${fontClass}" style="${baseSheetStyle}">
@@ -3697,7 +3732,7 @@ Wassalamu'alaikum Wr. Wb.`
               <div class="letter-body">
                 ${formatBodyTextToHTML(plainPage, pageIdx === 0 && !hasCenteredHeader)}
               </div>
-              ${pageIdx === rawPages.length - 1 ? buildSignatureBlockHTML(formattedDate) : ''}
+              ${pageIdx === rawPages.length - 1 ? buildSignatureBlockHTML(formattedDate, showBottomDate) : ''}
             </div>
           </div>
         `;
