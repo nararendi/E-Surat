@@ -17,7 +17,9 @@
         return;
       }
 
-      tbody.innerHTML = filtered.map(a => {
+      tbody.innerHTML = filtered.map((a, idx) => {
+        if (!a.id) a.id = `arc-auto-${idx}-${Date.now()}`;
+        const safeId = String(a.id).replace(/'/g, "\\'");
         let lampiranInfo = '-';
         if (a.modeSiswa === 'single') {
           const st = appState.students.find(s => s.id === a.selectedSingleStudentId);
@@ -39,15 +41,15 @@
             <td class="py-3.5 px-4 text-xs text-slate-600">${a.perihal}</td>
             <td class="py-3.5 px-4 text-center">${lampiranInfo}</td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap">
-              <button onclick="viewArchiveLetter('${a.id}')" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-700 text-blue-800 hover:text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 transition mr-1" title="Lihat Surat (A4 • 100%)">
+              <button onclick="viewArchiveLetter('${safeId}')" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-700 text-blue-800 hover:text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-blue-200 transition mr-1" title="Lihat Surat (A4 • 100%)">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
                 <span>Lihat Surat</span>
               </button>
-              <button onclick="reprintArchive('${a.id}')" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-700 text-emerald-800 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-200 transition mr-1">
+              <button onclick="reprintArchive('${safeId}')" class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-700 text-emerald-800 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-200 transition mr-1">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                 <span>Cetak Ulang</span>
               </button>
-              <button onclick="deleteArchive('${a.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus Arsip">
+              <button onclick="deleteArchive('${safeId}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus Arsip">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </td>
@@ -58,17 +60,21 @@
     }
 
     function loadArchiveToEditor(archiveId) {
-      const item = appState.archive.find(a => a.id === archiveId);
-      if (!item) return null;
+      const item = appState.archive.find(a => String(a.id) === String(archiveId));
+      if (!item) {
+        showToast('Data arsip tidak ditemukan.', 'error');
+        return null;
+      }
 
-      const tplExists = appState.templates.some(t => t.id === item.templateId);
-      if (!tplExists) {
+      const matchedTpl = appState.templates.find(t => String(t.id) === String(item.templateId))
+        || appState.templates.find(t => t.nama === item.jenisSurat);
+      if (!matchedTpl) {
         showToast('Template asli dari arsip ini sudah dihapus.', 'error');
         return null;
       }
 
       appState.isReprintMode = true;
-      appState.selectedTemplateId = item.templateId;
+      appState.selectedTemplateId = matchedTpl.id;
       appState.selectedSingleStudentId = item.selectedSingleStudentId || '';
       appState.selectedMultiStudentIds = [...(item.selectedMultiStudentIds || [])];
       appState.multiStudentNotes = { ...(item.multiStudentNotes || {}) };
@@ -77,10 +83,11 @@
       appState.multiGukarNotes = { ...(item.multiGukarNotes || {}) };
       appState.fieldValues = { ...(item.fieldValues || {}) };
 
-      document.getElementById('select-template').value = item.templateId;
-      document.getElementById('input-nomor-surat').value = item.nomorSurat;
+      populateTemplateDropdown();
+      document.getElementById('select-template').value = matchedTpl.id;
+      document.getElementById('input-nomor-surat').value = item.nomorSurat || '';
       document.getElementById('input-tanggal-surat').value = normalizeToISODate(item.tanggalSurat);
-      document.getElementById('input-perihal').value = item.perihal;
+      document.getElementById('input-perihal').value = item.perihal || matchedTpl.perihal || '';
       document.getElementById('input-lampiran-header').value = item.lampiranHeader || '-';
 
       document.getElementById('reprint-badge').classList.remove('hidden');
@@ -91,12 +98,17 @@
     }
 
     function viewArchiveLetter(archiveId) {
-      const item = loadArchiveToEditor(archiveId);
-      if (!item) return;
+      try {
+        const item = loadArchiveToEditor(archiveId);
+        if (!item) return;
 
-      setPreviewPaper('A4');
-      setPreviewZoom('100');
-      openPreviewModal();
+        setPreviewPaper('A4');
+        setPreviewZoom('100');
+        openPreviewModal();
+      } catch (err) {
+        console.error('Gagal membuka Lihat Surat:', err);
+        showToast('Gagal membuka pratinjau surat.', 'error');
+      }
     }
 
     function reprintArchive(archiveId) {
@@ -109,14 +121,14 @@
 
     function deleteArchive(id) {
       showConfirm('Hapus Riwayat Arsip?', 'Catatan surat keluar ini akan dihapus dari daftar arsip.', () => {
-        const targetItem = appState.archive.find(a => a.id === id);
+        const targetItem = appState.archive.find(a => String(a.id) === String(id));
         let deletedSeq = null;
         if (targetItem) {
-          const tpl = appState.templates.find(t => t.id === targetItem.templateId);
+          const tpl = appState.templates.find(t => String(t.id) === String(targetItem.templateId));
           deletedSeq = extractSeqFromNomorSurat(targetItem.nomorSurat, tpl ? tpl.nomorFormat : '');
         }
 
-        appState.archive = appState.archive.filter(a => a.id !== id);
+        appState.archive = appState.archive.filter(a => String(a.id) !== String(id));
         localStorage.removeItem('ep_smk_assalaam_seq_manual_v1');
 
         const maxArc = getHighestArchiveSeq(appState.archive);
