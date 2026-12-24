@@ -59,11 +59,11 @@
         ? `<img src="${cfg.logoDataUrl}" alt="Logo Sekolah" style="width: ${logoSize}px; max-height: ${logoSize}px; object-fit: contain;" class="block" />`
         : getDefaultLogoSVG(logoSize);
 
-      const npsn = (cfg.npsn || '').trim();
-      const nss = (cfg.nss || '').trim();
-      const akreditasi = (cfg.akreditasi || '').trim();
-      const email = (cfg.email || '').trim();
-      const website = (cfg.website || '').trim();
+      const npsn = String(cfg.npsn ?? '').trim();
+      const nss = String(cfg.nss ?? '').trim();
+      const akreditasi = String(cfg.akreditasi ?? '').trim();
+      const email = String(cfg.email ?? '').trim();
+      const website = String(cfg.website ?? '').trim();
 
       return `
         <div class="relative w-full">
